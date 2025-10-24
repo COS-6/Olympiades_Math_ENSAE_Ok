@@ -222,5 +222,5 @@ Projet développé pour l'ENSAE - Tous droits réservés
 
 ## Auteur
 
-Développé pour les Olympiades Mathématiques ENSAE
+Développé par Cheikh Oumar SAKHO (AS) pour les Olympiades Mathématiques ENSAE
 Version 1.0 - Octobre 2025
