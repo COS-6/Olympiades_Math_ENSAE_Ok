@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block title %}Mes notes{% endblock %}
+
+{% block content %}
+<h1 class="mb-4"><i class="bi bi-clipboard-check"></i> Mes notes</h1>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <h5>Total de notes</h5>
+                <h2>{{ total }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <h5>Moyenne</h5>
+                <h2>{{ moyenne|floatformat:2|default:"N/A" }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Élève</th>
+                <th>Note</th>
+                <th>Rang</th>
+                <th>Classe</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for note in notes %}
+            <tr>
+                <td>{{ note.eleve.nom_complet }}</td>
+                <td><strong>{{ note.note }}/20</strong></td>
+                <td>{{ note.rang_niveau }}</td>
+                <td>{{ note.classe }}</td>
+                <td>{{ note.date_saisie|date:"d/m/Y" }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" class="text-center">Aucune note</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

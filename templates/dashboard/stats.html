@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}Statistiques - Olympiades ENSAE{% endblock %}
+
+{% block content %}
+<h1 class="mb-4"><i class="bi bi-graph-up"></i> Statistiques - Année {{ year }}</h1>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h5>Lycées participants</h5>
+                <h2 class="text-primary">{{ total_lycees }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h5>Candidats inscrits</h5>
+                <h2 class="text-success">{{ total_candidats }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h5>Moyenne générale</h5>
+                <h2 class="text-info">{{ notes_stats.moyenne|floatformat:2|default:"N/A" }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header"><h5>Répartition par niveau</h5></div>
+            <div class="card-body">
+                <p>Première: <strong>{{ premiere }}</strong></p>
+                <p>Terminale: <strong>{{ terminale }}</strong></p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header"><h5>Répartition par série</h5></div>
+            <div class="card-body">
+                <p>S1: <strong>{{ s1 }}</strong></p>
+                <p>S2: <strong>{{ s2 }}</strong></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header"><h5>Top 5 Première</h5></div>
+            <div class="card-body">
+                <ol class="list-group list-group-numbered">
+                    {% for note in top_premiere %}
+                    <li class="list-group-item">{{ note.eleve.nom_complet }} - {{ note.note }}/20</li>
+                    {% empty %}
+                    <li class="list-group-item">Aucune note disponible</li>
+                    {% endfor %}
+                </ol>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header"><h5>Top 5 Terminale</h5></div>
+            <div class="card-body">
+                <ol class="list-group list-group-numbered">
+                    {% for note in top_terminale %}
+                    <li class="list-group-item">{{ note.eleve.nom_complet }} - {{ note.note }}/20</li>
+                    {% empty %}
+                    <li class="list-group-item">Aucune note disponible</li>
+                    {% endfor %}
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-3">
+    <a href="{% url 'dashboard:export_pdf' %}" class="btn btn-danger">
+        <i class="bi bi-file-pdf"></i> Export PDF
+    </a>
+    <a href="{% url 'dashboard:export_excel' %}?year={{ year }}" class="btn btn-success">
+        <i class="bi bi-file-excel"></i> Export Excel
+    </a>
+</div>
+{% endblock %}

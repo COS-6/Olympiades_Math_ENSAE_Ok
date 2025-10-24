@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}Inscrire un élève{% endblock %}
+
+{% block content %}
+<h1 class="mb-4"><i class="bi bi-person-plus"></i> Inscrire un élève</h1>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post">
+            {% csrf_token %}
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="nom" class="form-label">Nom</label>
+                    <input type="text" class="form-control" id="nom" name="nom" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="prenom" class="form-label">Prénom</label>
+                    <input type="text" class="form-control" id="prenom" name="prenom" required>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="date_naissance" class="form-label">Date de naissance</label>
+                    <input type="date" class="form-control" id="date_naissance" name="date_naissance" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="lieu_naissance" class="form-label">Lieu de naissance</label>
+                    <input type="text" class="form-control" id="lieu_naissance" name="lieu_naissance" required>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="classe" class="form-label">Classe</label>
+                    <select class="form-select" id="classe" name="classe" required>
+                        <option value="">Choisir...</option>
+                        <option value="Première">Première</option>
+                        <option value="Terminale">Terminale</option>
+                    </select>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="serie" class="form-label">Série</label>
+                    <select class="form-select" id="serie" name="serie" required>
+                        <option value="">Choisir...</option>
+                        <option value="S1">S1</option>
+                        <option value="S2">S2</option>
+                    </select>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="telephone" class="form-label">Téléphone</label>
+                    <input type="tel" class="form-control" id="telephone" name="telephone" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="email" class="form-label">Email</label>
+                    <input type="email" class="form-control" id="email" name="email" required>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Inscrire</button>
+            <a href="{% url 'schools:dashboard' %}" class="btn btn-secondary">Annuler</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

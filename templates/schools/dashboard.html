@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard Lycée - {{ ecole.nom }}{% endblock %}
+
+{% block content %}
+<h1 class="mb-4"><i class="bi bi-building"></i> {{ ecole.nom }}</h1>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <h5>Élèves inscrits</h5>
+                <h2>{{ ecole.nombre_eleves }}/10</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <h5>Élèves validés</h5>
+                <h2>{{ ecole.nombre_eleves_valides }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <h5>Places Première</h5>
+                <h2>{{ ecole.eleves.all|selectattr:'classe'|selectattr:'Première'|list|length }}/5</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <h5>Places Terminale</h5>
+                <h2>{{ ecole.eleves.all|selectattr:'classe'|selectattr:'Terminale'|list|length }}/5</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mb-3">
+    <a href="{% url 'students:add' %}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> Inscrire un élève
+    </a>
+    <a href="{% url 'schools:profile' %}" class="btn btn-secondary">
+        <i class="bi bi-person"></i> Mon profil
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5>Mes élèves inscrits</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Nom</th>
+                        <th>Prénom</th>
+                        <th>Classe</th>
+                        <th>Série</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for eleve in eleves %}
+                    <tr>
+                        <td>{{ eleve.code_eleve }}</td>
+                        <td>{{ eleve.nom }}</td>
+                        <td>{{ eleve.prenom }}</td>
+                        <td>{{ eleve.classe }}</td>
+                        <td>{{ eleve.serie }}</td>
+                        <td>
+                            {% if eleve.statut_validation == 'valide' %}
+                                <span class="badge bg-success">Validé</span>
+                            {% elif eleve.statut_validation == 'rejete' %}
+                                <span class="badge bg-danger">Rejeté</span>
+                            {% else %}
+                                <span class="badge bg-warning">En attente</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'students:detail' eleve.pk %}" class="btn btn-sm btn-info">Voir</a>
+                            {% if eleve.peut_etre_modifie %}
+                                <a href="{% url 'students:edit' eleve.pk %}" class="btn btn-sm btn-warning">Modifier</a>
+                                <a href="{% url 'students:delete' eleve.pk %}" class="btn btn-sm btn-danger">Supprimer</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center">Aucun élève inscrit</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
