@@ -28,7 +28,7 @@
         </p>
         
         <hr>
-        {% if eleve.peut_etre_modifie %}
+        {% if eleve.peut_etre_modifie and peut_modifier %}
             <a href="{% url 'students:edit' eleve.pk %}" class="btn btn-warning">Modifier</a>
             <a href="{% url 'students:delete' eleve.pk %}" class="btn btn-danger">Supprimer</a>
         {% endif %}

@@ -1,5 +1,5 @@
 from django.shortcuts import render
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, user_passes_test
 from django.http import HttpResponse
 from django.db.models import Count, Avg, Q
 from schools.models import Ecole
@@ -90,6 +90,7 @@ def stats_dashboard(request):
     return render(request, 'dashboard/stats.html', context)
 
 @login_required
+@user_passes_test(lambda u: u.is_staff)
 def export_pdf(request):
     """Exporte les statistiques en PDF"""
     from reportlab.pdfgen import canvas
@@ -133,6 +134,7 @@ def export_pdf(request):
     return response
 
 @login_required
+@user_passes_test(lambda u: u.is_staff)
 def export_excel(request):
     """Exporte les données en Excel"""
     from openpyxl import Workbook

@@ -84,6 +84,7 @@
     </div>
 </div>
 
+{% if user.is_staff %}
 <div class="mt-3">
     <a href="{% url 'dashboard:export_pdf' %}" class="btn btn-danger">
         <i class="bi bi-file-pdf"></i> Export PDF
@@ -92,4 +93,5 @@
         <i class="bi bi-file-excel"></i> Export Excel
     </a>
 </div>
+{% endif %}
 {% endblock %}

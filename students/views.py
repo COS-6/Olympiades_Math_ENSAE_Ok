@@ -2,12 +2,46 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 from .models import Eleve
+
+
+def _ecole_connectee(request):
+    """Id du lycée connecté via la session, ou None."""
+    return request.session.get('ecole_id')
+
+
+def _peut_consulter(request, eleve):
+    """Staff, correcteur connecté ou lycée propriétaire de l'élève."""
+    if request.user.is_authenticated:
+        return request.user.is_staff or hasattr(request.user, 'correcteur')
+    return _ecole_connectee(request) == eleve.ecole_id
+
+
+def _peut_modifier(request, eleve):
+    """Seuls le staff et le lycée propriétaire peuvent modifier/supprimer."""
+    if request.user.is_authenticated and request.user.is_staff:
+        return True
+    return _ecole_connectee(request) == eleve.ecole_id
+
+
+def _refuser(request):
+    messages.error(request, "Vous n'avez pas accès à cet élève.")
+    if _ecole_connectee(request):
+        return redirect('schools:dashboard')
+    if request.user.is_authenticated:
+        return redirect('dashboard:home')
+    return redirect('accounts:login')
 
 @login_required
 def student_list(request):
-    """Liste des élèves"""
+    """Liste des élèves (tous pour le staff, validés seulement pour les correcteurs)"""
+    if not (request.user.is_staff or hasattr(request.user, 'correcteur')):
+        messages.error(request, "Vous n'avez pas la permission.")
+        return redirect('dashboard:home')
     eleves = Eleve.objects.all().select_related('ecole')
+    if not request.user.is_staff:
+        eleves = eleves.filter(statut_validation='valide')
     
     # Filtres
     classe = request.GET.get('classe')
@@ -65,11 +99,18 @@ def add_student(request):
 def student_detail(request, pk):
     """Détails d'un élève"""
     eleve = get_object_or_404(Eleve, pk=pk)
-    return render(request, 'students/detail.html', {'eleve': eleve})
+    if not _peut_consulter(request, eleve):
+        return _refuser(request)
+    return render(request, 'students/detail.html', {
+        'eleve': eleve,
+        'peut_modifier': _peut_modifier(request, eleve),
+    })
 
 def edit_student(request, pk):
     """Modifier un élève"""
     eleve = get_object_or_404(Eleve, pk=pk)
+    if not _peut_modifier(request, eleve):
+        return _refuser(request)
     
     if not eleve.peut_etre_modifie:
         messages.error(request, 'Cet élève ne peut plus être modifié.')
@@ -80,15 +121,21 @@ def edit_student(request, pk):
         eleve.prenom = request.POST.get('prenom')
         eleve.telephone = request.POST.get('telephone')
         eleve.email = request.POST.get('email')
-        eleve.save()
-        messages.success(request, 'Élève modifié avec succès.')
-        return redirect('students:detail', pk=pk)
+        try:
+            eleve.full_clean()
+            eleve.save()
+            messages.success(request, 'Élève modifié avec succès.')
+            return redirect('students:detail', pk=pk)
+        except Exception as e:
+            messages.error(request, str(e))
     
     return render(request, 'students/edit.html', {'eleve': eleve})
 
 def delete_student(request, pk):
     """Supprimer un élève"""
     eleve = get_object_or_404(Eleve, pk=pk)
+    if not _peut_modifier(request, eleve):
+        return _refuser(request)
     
     if not eleve.peut_etre_modifie:
         messages.error(request, 'Cet élève ne peut plus être supprimé.')
@@ -101,6 +148,7 @@ def delete_student(request, pk):
     
     return render(request, 'students/delete_confirm.html', {'eleve': eleve})
 
+@require_POST
 @login_required
 def validate_student(request, pk):
     """Valider un élève"""
@@ -115,6 +163,7 @@ def validate_student(request, pk):
     messages.success(request, f'Élève {eleve.nom_complet} validé.')
     return redirect('students:list')
 
+@require_POST
 @login_required
 def reject_student(request, pk):
     """Rejeter un élève"""

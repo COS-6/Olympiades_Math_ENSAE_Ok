@@ -69,9 +69,15 @@
                 </td>
                 <td>
                     <a href="{% url 'students:detail' eleve.pk %}" class="btn btn-sm btn-info">Voir</a>
-                    {% if eleve.statut_validation == 'en_attente' %}
-                        <a href="{% url 'students:validate' eleve.pk %}" class="btn btn-sm btn-success">Valider</a>
-                        <a href="{% url 'students:reject' eleve.pk %}" class="btn btn-sm btn-danger">Rejeter</a>
+                    {% if eleve.statut_validation == 'en_attente' and user.is_staff %}
+                        <form method="post" action="{% url 'students:validate' eleve.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-success">Valider</button>
+                        </form>
+                        <form method="post" action="{% url 'students:reject' eleve.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-danger">Rejeter</button>
+                        </form>
                     {% endif %}
                 </td>
             </tr>
