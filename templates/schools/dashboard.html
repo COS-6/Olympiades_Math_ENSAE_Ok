@@ -14,27 +14,30 @@
             </div>
         </div>
     </div>
+
     <div class="col-md-3">
         <div class="card bg-success text-white">
             <div class="card-body">
                 <h5>Élèves validés</h5>
-                <h2>{{ ecole.nombre_eleves_valides }}</h2>
+                <h2>{{ valides_count }}</h2>
             </div>
         </div>
     </div>
+
     <div class="col-md-3">
         <div class="card bg-info text-white">
             <div class="card-body">
                 <h5>Places Première</h5>
-                <h2>{{ ecole.eleves.all|selectattr:'classe'|selectattr:'Première'|list|length }}/5</h2>
+                <h2>{{ premiere_count }}/5</h2>
             </div>
         </div>
     </div>
+
     <div class="col-md-3">
         <div class="card bg-warning text-white">
             <div class="card-body">
                 <h5>Places Terminale</h5>
-                <h2>{{ ecole.eleves.all|selectattr:'classe'|selectattr:'Terminale'|list|length }}/5</h2>
+                <h2>{{ terminale_count }}/5</h2>
             </div>
         </div>
     </div>
@@ -55,7 +58,7 @@
     </div>
     <div class="card-body">
         <div class="table-responsive">
-            <table class="table table-striped">
+            <table class="table table-striped align-middle">
                 <thead>
                     <tr>
                         <th>Code</th>
@@ -81,7 +84,7 @@
                             {% elif eleve.statut_validation == 'rejete' %}
                                 <span class="badge bg-danger">Rejeté</span>
                             {% else %}
-                                <span class="badge bg-warning">En attente</span>
+                                <span class="badge bg-warning text-dark">En attente</span>
                             {% endif %}
                         </td>
                         <td>

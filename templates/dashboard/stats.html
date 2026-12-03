@@ -1,95 +1,306 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}Statistiques - Olympiades ENSAE{% endblock %}
 
+{% block extra_css %}
+<style>
+    .stat-card {
+        border: none;
+        border-radius: 15px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 15px rgba(0, 0, 0, 0.15);
+    }
+    .stat-icon {
+        font-size: 2.5rem;
+        opacity: 0.8;
+    }
+    .stat-number {
+        font-size: 2.2rem;
+        font-weight: 700;
+        margin: 0.5rem 0;
+    }
+    .stat-label {
+        font-size: 0.9rem;
+        color: #ffffff;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .progress-ring {
+        width: 80px;
+        height: 80px;
+    }
+    .chart-container {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 15px;
+        color: white;
+        padding: 1.5rem;
+    }
+    .ranking-item {
+        border: none;
+        border-radius: 10px;
+        margin-bottom: 0.5rem;
+        transition: all 0.3s ease;
+    }
+    .ranking-item:hover {
+        background-color: #f8f9fa;
+        transform: translateX(5px);
+    }
+    .badge-rank {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        color: white;
+    }
+    .badge-1 { background: linear-gradient(135deg, #FFD700, #FFA500); }
+    .badge-2 { background: linear-gradient(135deg, #C0C0C0, #A0A0A0); }
+    .badge-3 { background: linear-gradient(135deg, #CD7F32, #A0522D); }
+    .badge-other { background: linear-gradient(135deg, #6c757d, #495057); }
+</style>
+{% endblock %}
+
 {% block content %}
-<h1 class="mb-4"><i class="bi bi-graph-up"></i> Statistiques - Année {{ year }}</h1>
+<!-- En-tête avec sélecteur d'année -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="mb-1 text-dark"><i class="bi bi-graph-up-arrow text-primary"></i> Tableau de Bord Statistiques</h1>
+        <p class="text-muted mb-0">Vue d'ensemble des performances - Année {{ year }}</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <form method="get" class="d-flex align-items-center gap-2">
+            <label class="form-label mb-0 text-nowrap">Année :</label>
+            <select name="year" class="form-select" style="width: auto;" onchange="this.form.submit()">
+                {% for annee in annees_disponibles %}
+                <option value="{{ annee.annee }}" {% if annee.annee == year %}selected{% endif %}>
+                    {{ annee.annee }} {% if annee.active %}✓{% endif %}
+                </option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+</div>
 
-<div class="row g-3 mb-4">
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-body">
-                <h5>Lycées participants</h5>
-                <h2 class="text-primary">{{ total_lycees }}</h2>
+<!-- Indicateur si on consulte une année non active -->
+{% if year != annee_active %}
+<div class="alert alert-info alert-dismissible fade show" role="alert">
+    <i class="bi bi-info-circle"></i> Vous consultez les statistiques de <strong>{{ year }}</strong>.
+    L'année active est <strong>{{ annee_active }}</strong>.
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+<!-- Cartes statistiques principales -->
+<div class="row g-4 mb-5">
+    <div class="col-md-3">
+        <div class="stat-card bg-primary text-white">
+            <div class="card-body text-center p-4">
+                <i class="bi bi-building stat-icon"></i>
+                <div class="stat-number">{{ total_lycees }}</div>
+                <div class="stat-label">Lycées Participants</div>
             </div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-body">
-                <h5>Candidats inscrits</h5>
-                <h2 class="text-success">{{ total_candidats }}</h2>
+    <div class="col-md-3">
+        <div class="stat-card bg-success text-white">
+            <div class="card-body text-center p-4">
+                <i class="bi bi-people stat-icon"></i>
+                <div class="stat-number">{{ total_candidats }}</div>
+                <div class="stat-label">Candidats Inscrits</div>
             </div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card">
+    <div class="col-md-3">
+        <div class="stat-card bg-info text-white">
+            <div class="card-body text-center p-4">
+                <i class="bi bi-star stat-icon"></i>
+                <div class="stat-number">{{ notes_stats.moyenne|floatformat:2|default:"Non disponible" }}</div>
+                <div class="stat-label">Moyenne Générale</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+    <div class="stat-card bg-warning text-white">
+        <div class="card-body text-center p-4">
+            <i class="bi bi-trophy stat-icon"></i>
+            <div class="stat-number">
+                {% if notes_stats.max_note %}
+                    {{ notes_stats.max_note|floatformat:1 }}
+                {% else %}
+                    Non disponible
+                {% endif %}
+            </div>
+            <div class="stat-label">Meilleure Note</div>
+            {% if meilleur_eleve %}
+            <small class="opacity-75">{{ meilleur_eleve.eleve.nom_complet|truncatechars:20 }}</small>
+            {% endif %}
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- Graphiques et répartitions -->
+<div class="row g-4 mb-5">
+    <!-- Répartition par niveau -->
+    <div class="col-md-6">
+        <div class="stat-card border">
+            <div class="card-header bg-transparent border-0 pb-0">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-bar-chart text-primary"></i> Répartition par Niveau
+                </h5>
+            </div>
             <div class="card-body">
-                <h5>Moyenne générale</h5>
-                <h2 class="text-info">{{ notes_stats.moyenne|floatformat:2|default:"N/A" }}</h2>
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="p-3">
+                            <i class="bi bi-1-circle text-primary fs-1"></i>
+                            <h3 class="mt-2 text-primary">{{ premiere }}</h3>
+                            <p class="text-muted mb-0">Première</p>
+                            <small class="text-muted">{{ premiere_pourcentage|floatformat:1 }}%</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3">
+                            <i class="bi bi-2-circle text-success fs-1"></i>
+                            <h3 class="mt-2 text-success">{{ terminale }}</h3>
+                            <p class="text-muted mb-0">Terminale</p>
+                            <small class="text-muted">{{ terminale_pourcentage|floatformat:1 }}%</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Répartition par série -->
+    <div class="col-md-6">
+        <div class="stat-card border">
+            <div class="card-header bg-transparent border-0 pb-0">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-pie-chart text-success"></i> Répartition par Série
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="p-3">
+                            <i class="bi bi-calculator text-info fs-1"></i>
+                            <h3 class="mt-2 text-info">{{ s1 }}</h3>
+                            <p class="text-muted mb-0">Série S1</p>
+                            <small class="text-muted">{{ s1_pourcentage|floatformat:1 }}%</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3">
+                            <i class="bi bi-bezier2 text-warning fs-1"></i>
+                            <h3 class="mt-2 text-warning">{{ s2 }}</h3>
+                            <p class="text-muted mb-0">Série S2</p>
+                            <small class="text-muted">{{ s2_pourcentage|floatformat:1 }}%</small>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
-<div class="row mb-4">
+<!-- Classements -->
+<div class="row g-4 mb-5">
+    <!-- Top 5 Première -->
     <div class="col-md-6">
-        <div class="card">
-            <div class="card-header"><h5>Répartition par niveau</h5></div>
-            <div class="card-body">
-                <p>Première: <strong>{{ premiere }}</strong></p>
-                <p>Terminale: <strong>{{ terminale }}</strong></p>
+        <div class="stat-card border">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-trophy-fill"></i> Top 5 - Première
+                </h5>
             </div>
-        </div>
-    </div>
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header"><h5>Répartition par série</h5></div>
             <div class="card-body">
-                <p>S1: <strong>{{ s1 }}</strong></p>
-                <p>S2: <strong>{{ s2 }}</strong></p>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="row mb-4">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header"><h5>Top 5 Première</h5></div>
-            <div class="card-body">
-                <ol class="list-group list-group-numbered">
+                <div class="list-group list-group-flush">
                     {% for note in top_premiere %}
-                    <li class="list-group-item">{{ note.eleve.nom_complet }} - {{ note.note }}/20</li>
+                    <div class="list-group-item ranking-item px-0">
+                        <div class="d-flex align-items-center">
+                            <div class="badge-rank me-3 badge-{% if forloop.counter == 1 %}1{% elif forloop.counter == 2 %}2{% elif forloop.counter == 3 %}3{% else %}other{% endif %}">
+                                {{ forloop.counter }}
+                            </div>
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1">{{ note.eleve.nom_complet }}</h6>
+                                <small class="text-muted">{{ note.eleve.ecole.nom }}</small>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-success fs-6">{{ note.note }}/20</span>
+                            </div>
+                        </div>
+                    </div>
                     {% empty %}
-                    <li class="list-group-item">Aucune note disponible</li>
+                    <div class="text-center py-4">
+                        <i class="bi bi-inbox fs-1 text-muted"></i>
+                        <p class="text-muted mt-2 mb-0">Aucune note disponible</p>
+                    </div>
                     {% endfor %}
-                </ol>
+                </div>
             </div>
         </div>
     </div>
+
+    <!-- Top 5 Terminale -->
     <div class="col-md-6">
-        <div class="card">
-            <div class="card-header"><h5>Top 5 Terminale</h5></div>
+        <div class="stat-card border">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-trophy-fill"></i> Top 5 - Terminale
+                </h5>
+            </div>
             <div class="card-body">
-                <ol class="list-group list-group-numbered">
+                <div class="list-group list-group-flush">
                     {% for note in top_terminale %}
-                    <li class="list-group-item">{{ note.eleve.nom_complet }} - {{ note.note }}/20</li>
+                    <div class="list-group-item ranking-item px-0">
+                        <div class="d-flex align-items-center">
+                            <div class="badge-rank me-3 badge-{% if forloop.counter == 1 %}1{% elif forloop.counter == 2 %}2{% elif forloop.counter == 3 %}3{% else %}other{% endif %}">
+                                {{ forloop.counter }}
+                            </div>
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1">{{ note.eleve.nom_complet }}</h6>
+                                <small class="text-muted">{{ note.eleve.ecole.nom }}</small>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-success fs-6">{{ note.note }}/20</span>
+                            </div>
+                        </div>
+                    </div>
                     {% empty %}
-                    <li class="list-group-item">Aucune note disponible</li>
+                    <div class="text-center py-4">
+                        <i class="bi bi-inbox fs-1 text-muted"></i>
+                        <p class="text-muted mt-2 mb-0">Aucune note disponible</p>
+                    </div>
                     {% endfor %}
-                </ol>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
-<div class="mt-3">
-    <a href="{% url 'dashboard:export_pdf' %}" class="btn btn-danger">
-        <i class="bi bi-file-pdf"></i> Export PDF
-    </a>
-    <a href="{% url 'dashboard:export_excel' %}?year={{ year }}" class="btn btn-success">
-        <i class="bi bi-file-excel"></i> Export Excel
-    </a>
+<!-- Boutons d'export -->
+<div class="stat-card border">
+    <div class="card-body text-center py-4">
+        <h5 class="mb-3">Exporter les Statistiques</h5>
+        <div class="d-flex justify-content-center gap-3 flex-wrap">
+            <a href="{% url 'dashboard:export_pdf' %}" class="btn btn-danger btn-lg px-4">
+                <i class="bi bi-file-pdf"></i> Export PDF Complet
+            </a>
+            <a href="{% url 'dashboard:export_excel' %}?year={{ year }}" class="btn btn-success btn-lg px-4">
+                <i class="bi bi-file-excel"></i> Export Excel Données
+            </a>
+            <button class="btn btn-outline-primary btn-lg px-4" onclick="window.print()">
+                <i class="bi bi-printer"></i> Imprimer le Rapport
+            </button>
+        </div>
+    </div>
 </div>
 {% endblock %}

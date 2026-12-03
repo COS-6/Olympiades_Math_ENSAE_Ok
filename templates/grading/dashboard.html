@@ -1,16 +1,16 @@
 {% extends 'base.html' %}
-
 {% block title %}Gestion des notes{% endblock %}
-
 {% block content %}
 <h1 class="mb-4"><i class="bi bi-clipboard-data"></i> Gestion des notes</h1>
-
+<pre>
+Correcteur : {{ user }}
+nombre de notes attribuées : {{ total_notes }}
+</pre>
 <div class="mb-3">
     <a href="{% url 'grading:add_note' %}" class="btn btn-primary">
         <i class="bi bi-plus-circle"></i> Ajouter une note
     </a>
 </div>
-
 <div class="card">
     <div class="card-header">
         <h5>Notes saisies ({{ total_notes }})</h5>
@@ -20,11 +20,11 @@
             <table class="table table-striped">
                 <thead>
                     <tr>
-                        <th>Élève</th>
+                        <th>Code Élève</th>
                         <th>Note</th>
                         <th>Rang</th>
                         <th>Classe</th>
-                        <th>Correcteur</th>
+                        <th>Série</th>
                         <th>Date</th>
                         <th>Actions</th>
                     </tr>
@@ -32,11 +32,11 @@
                 <tbody>
                     {% for note in notes %}
                     <tr>
-                        <td>{{ note.eleve.nom_complet }}</td>
+                        <td><code>{{ note.eleve.code_eleve }}</code></td>
                         <td><strong>{{ note.note }}/20</strong></td>
                         <td>{{ note.rang_niveau|default:"N/A" }}</td>
                         <td>{{ note.classe }}</td>
-                        <td>{{ note.correcteur.nom_complet }}</td>
+                        <td>{{ note.eleve.serie }}</td>
                         <td>{{ note.date_saisie|date:"d/m/Y H:i" }}</td>
                         <td>
                             <a href="{% url 'grading:edit_note' note.pk %}" class="btn btn-sm btn-warning">Modifier</a>

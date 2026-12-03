@@ -1,17 +1,14 @@
 {% extends 'base.html' %}
-
 {% block title %}Supprimer la note{% endblock %}
-
 {% block content %}
 <h1 class="mb-4"><i class="bi bi-trash"></i> Confirmer la suppression</h1>
-
 <div class="alert alert-danger">
     <h4>Attention !</h4>
-    <p>Êtes-vous sûr de vouloir supprimer la note de <strong>{{ note.eleve.nom_complet }}</strong> ?</p>
+    <p>Êtes-vous sûr de vouloir supprimer la note de l'élève <strong><code>{{ note.eleve.code_eleve }}</code></strong> ?</p>
+    <p>Classe: {{ note.classe }} | Série: {{ note.eleve.serie }}</p>
     <p>Note: {{ note.note }}/20</p>
     <p>Cette action est irréversible et les rangs seront recalculés.</p>
 </div>
-
 <form method="post">
     {% csrf_token %}
     <button type="submit" class="btn btn-danger">Oui, supprimer</button>
