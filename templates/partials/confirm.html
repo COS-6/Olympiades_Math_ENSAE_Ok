@@ -1,0 +1,18 @@
+{% comment %}
+Page de confirmation d'une action destructive.
+Paramètres : titre, message, bouton, annuler_url
+{% endcomment %}
+<div class="row justify-content-center pt-lg-4">
+  <div class="col-md-8 col-lg-6">
+    <div class="card"><div class="card-body p-4 text-center">
+      <span class="kpi-icon bad mx-auto mb-3" style="width:56px;height:56px;font-size:1.5rem"><i class="bi bi-exclamation-triangle"></i></span>
+      <h1 class="h3">{{ titre }}</h1>
+      <p class="text-muted">{{ message }}</p>
+      <form method="post" class="d-flex gap-2 justify-content-center mt-4">
+        {% csrf_token %}
+        <a href="{{ annuler_url }}" class="btn btn-ghost">Annuler</a>
+        <button type="submit" class="btn btn-danger"><i class="bi bi-trash"></i> {{ bouton }}</button>
+      </form>
+    </div></div>
+  </div>
+</div>

@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+{% block title %}{{ titre }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <nav aria-label="Fil d'Ariane"><ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'administration:dashboard' %}">Administration</a></li>
+      <li class="breadcrumb-item">{{ section }}</li>
+    </ol></nav>
+    <h1>{{ titre }}</h1>
+    {% if sous_titre %}<p class="lead-sm">{{ sous_titre }}</p>{% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-xl-8">
+    <div class="card">
+      <div class="card-body p-4">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {{ form|crispy }}
+          <div class="d-flex gap-2 justify-content-end form-section">
+            {% if retour_url %}
+              <a href="{% url retour retour_url %}" class="btn btn-ghost">Annuler</a>
+            {% else %}
+              <a href="{% url retour %}" class="btn btn-ghost">Annuler</a>
+            {% endif %}
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Enregistrer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

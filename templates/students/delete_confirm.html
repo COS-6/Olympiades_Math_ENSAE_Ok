@@ -1,19 +1,8 @@
 {% extends 'base.html' %}
-
-{% block title %}Supprimer {{ eleve.nom_complet }}{% endblock %}
-
+{% block title %}Retirer {{ eleve.nom_complet }}{% endblock %}
 {% block content %}
-<h1 class="mb-4"><i class="bi bi-trash"></i> Confirmer la suppression</h1>
-
-<div class="alert alert-danger">
-    <h4>Attention !</h4>
-    <p>Êtes-vous sûr de vouloir supprimer l'élève <strong>{{ eleve.nom_complet }}</strong> ({{ eleve.code_eleve }}) ?</p>
-    <p>Cette action est irréversible.</p>
-</div>
-
-<form method="post">
-    {% csrf_token %}
-    <button type="submit" class="btn btn-danger">Oui, supprimer</button>
-    <a href="{% url 'students:detail' eleve.pk %}" class="btn btn-secondary">Annuler</a>
-</form>
+{% url 'students:detail' eleve.pk as annuler_url %}
+{% with titre="Retirer cette candidature ?" bouton="Oui, retirer l'élève" %}
+{% include 'partials/confirm.html' with message="La candidature de "|add:eleve.nom_complet|add:" ("|add:eleve.code_eleve|add:") sera définitivement supprimée. Cette action est irréversible." %}
+{% endwith %}
 {% endblock %}

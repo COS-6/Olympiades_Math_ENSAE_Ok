@@ -1,8 +1,22 @@
-from django.db import models
-from django.core.validators import MinValueValidator, MaxValueValidator
-from students.models import Eleve
-from accounts.models import Correcteur
 from datetime import datetime
+
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models, transaction
+
+from accounts.models import Correcteur
+from students.models import Eleve
+
+
+def fk_edition(related_name, verbose_name="Édition", db_column='annee'):
+    """Clé étrangère vers l'édition, stockée sous forme de numéro d'année.
+
+    La colonne garde son nom et son type (entier) : seule une contrainte
+    d'intégrité est ajoutée. Filtrer par ``annee=2026`` reste possible.
+    """
+    return models.ForeignKey(
+        'grading.Annee', to_field='annee', db_column=db_column,
+        on_delete=models.PROTECT, related_name=related_name, verbose_name=verbose_name,
+    )
 
 class Note(models.Model):
     """Modèle représentant une note attribuée à un élève"""
@@ -21,8 +35,9 @@ class Note(models.Model):
     )
     rang_niveau = models.IntegerField(null=True, blank=True, verbose_name="Rang au niveau")
     correcteur = models.ForeignKey(Correcteur, on_delete=models.CASCADE, related_name='notes', verbose_name="Correcteur")
-    classe = models.CharField(max_length=20, choices=CLASSE_CHOICES, verbose_name="Classe")
-    annee = models.IntegerField(verbose_name="Année")
+    # Copies de l'élève, recalculées à chaque enregistrement (voir save()).
+    classe = models.CharField(max_length=20, choices=CLASSE_CHOICES, editable=False, verbose_name="Classe")
+    annee = fk_edition('notes')
     date_saisie = models.DateTimeField(auto_now_add=True, verbose_name="Date de saisie")
     date_modification = models.DateTimeField(auto_now=True, verbose_name="Date de modification")
     commentaire = models.TextField(blank=True, verbose_name="Commentaire")
@@ -37,21 +52,28 @@ class Note(models.Model):
         return f"{self.eleve.nom_complet} - {self.note}/20"
 
     def save(self, *args, **kwargs):
-        # Copier la classe de l'élève si non définie
-        if not self.classe:
-            self.classe = self.eleve.classe
-        # Copier l'année de participation si non définie
-        if not self.annee:
-            self.annee = self.eleve.annee_participation
+        # La classe et l'édition viennent toujours de l'élève : elles ne
+        # peuvent pas diverger de sa fiche.
+        self.classe = self.eleve.classe
+        self.annee_id = self.eleve.annee_participation_id
         super().save(*args, **kwargs)
 
     @classmethod
     def calculer_rang(cls, classe, annee):
-        """Calcule et met à jour les rangs pour une classe et une année données"""
-        notes = cls.objects.filter(classe=classe, annee=annee).order_by('-note')
-        for rang, note_obj in enumerate(notes, start=1):
-            note_obj.rang_niveau = rang
-            note_obj.save(update_fields=['rang_niveau'])
+        """Recalcule les rangs d'un niveau pour une édition.
+
+        Les ex-aequo partagent le même rang (15, 15, 14 → 1, 1, 3).
+        """
+        annee = getattr(annee, 'annee', annee)
+        with transaction.atomic():
+            notes = list(cls.objects.select_for_update()
+                         .filter(classe=classe, annee=annee).order_by('-note', 'pk'))
+            rang, precedente = 0, None
+            for position, n in enumerate(notes, start=1):
+                if n.note != precedente:
+                    rang, precedente = position, n.note
+                n.rang_niveau = rang
+            cls.objects.bulk_update(notes, ['rang_niveau'])
 
 
 class AssignationCorrecteur(models.Model):
@@ -72,7 +94,7 @@ class AssignationCorrecteur(models.Model):
         db_column='correcteur_id'
     )
     date_assignation = models.DateTimeField(auto_now_add=True, verbose_name="Date d'assignation")
-    annee = models.IntegerField(verbose_name="Année")
+    annee = fk_edition('assignations')
 
     class Meta:
         verbose_name = "Assignation Correcteur"
@@ -89,7 +111,8 @@ class AssignationCorrecteur(models.Model):
         """Distribue équitablement les élèves validés aux correcteurs."""
         from django.db import transaction
 
-        correcteurs = list(Correcteur.objects.all())
+        annee = getattr(annee, 'annee', annee)
+        correcteurs = list(Correcteur.objects.filter(user__is_active=True))
         if not correcteurs:
             return {'success': False, 'message': 'Aucun correcteur disponible'}
 
@@ -118,7 +141,7 @@ class AssignationCorrecteur(models.Model):
                 cls.objects.create(
                     eleve=eleve,
                     correcteur=correcteur,
-                    annee=annee
+                    annee_id=annee
                 )
                 assignations_creees += 1
 
@@ -169,28 +192,33 @@ class AssignationCorrecteur(models.Model):
         }
 
 class Annee(models.Model):
-    """Modèle pour gérer les années de participation"""
+    """Une édition du concours (une par année)."""
 
     annee = models.IntegerField(unique=True, verbose_name="Année")
     date_debut = models.DateField(verbose_name="Date de début")
     date_fin = models.DateField(verbose_name="Date de fin")
     active = models.BooleanField(default=False, verbose_name="Active")
+    quota_par_niveau = models.PositiveSmallIntegerField(
+        default=5, verbose_name="Élèves maximum par niveau",
+        help_text="Nombre maximum d'élèves qu'un lycée peut présenter en Première, et autant en Terminale.",
+    )
 
     class Meta:
-        verbose_name = "Année"
-        verbose_name_plural = "Années"
-        db_table = 'gestion_annee'  # Utilise votre table existante
+        verbose_name = "Édition"
+        verbose_name_plural = "Éditions"
+        db_table = 'gestion_annee'  # table existante en production
         ordering = ['-annee']
 
     def __str__(self):
-        status = "✓ Active" if self.active else ""
-        return f"{self.annee} {status}"
+        return str(self.annee)
 
     def save(self, *args, **kwargs):
-        # Si cette année est activée, désactiver les autres
-        if self.active:
-            Annee.objects.exclude(pk=self.pk).update(active=False)
-        super().save(*args, **kwargs)
+        # Une seule édition active à la fois. MySQL ne gère pas les index
+        # uniques conditionnels : la règle est appliquée ici, sous verrou.
+        with transaction.atomic():
+            if self.active:
+                Annee.objects.select_for_update().exclude(pk=self.pk).filter(active=True).update(active=False)
+            super().save(*args, **kwargs)
 
     @classmethod
     def get_annee_active(cls):

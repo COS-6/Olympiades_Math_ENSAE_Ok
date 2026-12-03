@@ -31,22 +31,17 @@ class Correcteur(models.Model):
         return self.notes.count()
 
 
-class Profile(models.Model):
-    """Profil étendu pour les administrateurs"""
-    
-    ROLE_CHOICES = [
-        ('admin', 'Administrateur'),
-        ('super_admin', 'Super Administrateur'),
-    ]
-    
-    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
-    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='admin')
-    telephone = models.CharField(max_length=20, blank=True)
-    date_creation = models.DateTimeField(auto_now_add=True)
-    
+class EchecConnexion(models.Model):
+    """Tentative de connexion échouée, pour bloquer les attaques par force brute."""
+
+    identifiant = models.CharField(max_length=150, db_index=True)
+    adresse_ip = models.GenericIPAddressField(null=True, blank=True, db_index=True)
+    date = models.DateTimeField(auto_now_add=True, db_index=True)
+
     class Meta:
-        verbose_name = "Profil"
-        verbose_name_plural = "Profils"
-    
+        verbose_name = "Échec de connexion"
+        verbose_name_plural = "Échecs de connexion"
+        ordering = ['-date']
+
     def __str__(self):
-        return f"{self.user.get_full_name()} - {self.get_role_display()}"
+        return f"{self.identifiant} ({self.adresse_ip}) — {self.date:%d/%m/%Y %H:%M}"

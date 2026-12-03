@@ -1,37 +1,35 @@
-{% extends 'base.html' %}
+{% extends 'accounts/base_auth.html' %}
+{% block title %}Connexion{% endblock %}
 
-{% block title %}Connexion - Olympiades ENSAE{% endblock %}
+{% block aside %}
+<h2>L'espace des correcteurs et de l'organisation.</h2>
+<p>Saisissez les notes, suivez la correction et pilotez le concours depuis un seul endroit.</p>
+<ul class="auth-points">
+  <li><i class="bi bi-journal-check"></i><span>Copies assignées et saisie des notes pour les correcteurs</span></li>
+  <li><i class="bi bi-shield-check"></i><span>Validation des candidatures et gestion des lycées</span></li>
+  <li><i class="bi bi-bar-chart-line"></i><span>Statistiques et classements en temps réel</span></li>
+</ul>
+{% endblock %}
 
-{% block content %}
-<div class="row justify-content-center mt-5">
-    <div class="col-md-6 col-lg-4">
-        <div class="card shadow">
-            <div class="card-header bg-primary text-white text-center">
-                <h4><i class="bi bi-person-badge"></i> Connexion Administrateur/Correcteur</h4>
-            </div>
-            <div class="card-body">
-                <form method="post">
-                    {% csrf_token %}
-                    <div class="mb-3">
-                        <label for="username" class="form-label">Nom d'utilisateur</label>
-                        <input type="text" class="form-control" id="username" name="username" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="password" class="form-label">Mot de passe</label>
-                        <input type="password" class="form-control" id="password" name="password" required>
-                    </div>
-                    <button type="submit" class="btn btn-primary w-100">
-                        <i class="bi bi-box-arrow-in-right"></i> Se connecter
-                    </button>
-                </form>
-                <hr>
-                <div class="text-center">
-                    <a href="{% url 'accounts:school_login' %}" class="btn btn-outline-secondary btn-sm">
-                        <i class="bi bi-building"></i> Connexion Lycée
-                    </a>
-                </div>
-            </div>
-        </div>
+{% block form %}
+<h1>Connexion</h1>
+<p class="text-muted mb-4">Correcteurs et membres de l'organisation.</p>
+<form method="post" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <div class="mb-3">
+    <label for="username" class="form-label">Identifiant</label>
+    <div class="input-icon"><i class="bi bi-person"></i>
+      <input type="text" class="form-control" id="username" name="username" autocomplete="username" autofocus required>
     </div>
-</div>
+  </div>
+  <div class="mb-4">
+    <label for="password" class="form-label">Mot de passe</label>
+    <div class="input-icon"><i class="bi bi-lock"></i>
+      <input type="password" class="form-control" id="password" name="password" autocomplete="current-password" required>
+    </div>
+  </div>
+  <button type="submit" class="btn btn-primary btn-lg w-100"><i class="bi bi-box-arrow-in-right"></i> Se connecter</button>
+</form>
+<p class="small text-muted mt-3 mb-0"><a href="{% url 'accounts:password_reset' %}">Mot de passe oublié ?</a> Un lien de réinitialisation vous sera envoyé par e-mail.</p>
 {% endblock %}

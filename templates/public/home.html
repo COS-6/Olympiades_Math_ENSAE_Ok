@@ -1,0 +1,108 @@
+{% extends 'public/base_public.html' %}
+{% block title %}Accueil{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <div class="row g-5 align-items-center">
+      <div class="col-lg-7">
+        <span class="eyebrow"><i class="bi bi-trophy-fill"></i> {% if annee %}Édition {{ annee.annee }}{% else %}Concours national{% endif %}</span>
+        <h1>Révéler les <em>talents</em> en mathématiques de demain.</h1>
+        <p class="lead">Les Olympiades de Mathématiques de l'ENSAE réunissent chaque année les meilleurs élèves de Première et de Terminale des lycées du pays. Inscription par les établissements, épreuve écrite, correction anonyme et classement national.</p>
+        <div class="d-flex flex-wrap gap-2 mt-4">
+          {% if avis_ouvert %}
+            <a href="{{ avis_ouvert.get_absolute_url }}" class="btn btn-accent btn-lg"><i class="bi bi-megaphone-fill"></i> Lire l'avis de concours</a>
+          {% else %}
+            <a href="{% url 'publications:liste' %}" class="btn btn-accent btn-lg"><i class="bi bi-newspaper"></i> Voir les actualités</a>
+          {% endif %}
+          <a href="{% url 'accounts:school_login' %}" class="btn btn-lg btn-outline-light"><i class="bi bi-building"></i> Inscrire mes élèves</a>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="hero-card">
+          <h3 class="mb-3"><i class="bi bi-calendar-event me-1" style="color:var(--accent-500)"></i> Calendrier {% if annee %}{{ annee.annee }}{% endif %}</h3>
+          <ul class="timeline">
+            {% if annee %}
+            <li><div class="when"><b>{{ annee.date_debut|date:"d" }}</b><span>{{ annee.date_debut|date:"F" }}</span></div>
+              <div class="what">Ouverture de l'édition<small>Début des inscriptions par les lycées</small></div></li>
+            {% endif %}
+            {% if avis_ouvert.date_limite %}
+            <li><div class="when"><b>{{ avis_ouvert.date_limite|date:"d" }}</b><span>{{ avis_ouvert.date_limite|date:"F" }}</span></div>
+              <div class="what">Clôture des inscriptions<small>{% if avis_ouvert.inscriptions_ouvertes %}Inscriptions en cours{% else %}Inscriptions closes{% endif %}</small></div></li>
+            {% endif %}
+            {% if annee %}
+            <li><div class="when"><b>{{ annee.date_fin|date:"d" }}</b><span>{{ annee.date_fin|date:"F" }}</span></div>
+              <div class="what">Clôture de l'édition<small>Publication des résultats</small></div></li>
+            {% else %}
+            <li><div class="what">Le calendrier de la prochaine édition sera publié prochainement.<small>Consultez les actualités.</small></div></li>
+            {% endif %}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if chiffres %}
+<div class="container stats-strip">
+  <div class="inner">
+    <div class="item"><div class="num">{{ chiffres.lycees }}</div><div class="lbl">lycées participants</div></div>
+    <div class="item"><div class="num">{{ chiffres.candidats }}</div><div class="lbl">candidats inscrits</div></div>
+    <div class="item"><div class="num">{{ chiffres.regions }}</div><div class="lbl">régions représentées</div></div>
+    <div class="item"><div class="num">2</div><div class="lbl">niveaux : Première &amp; Terminale</div></div>
+  </div>
+</div>
+{% endif %}
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">Actualités</div>
+        <h2 class="section-title">Les dernières publications</h2>
+      </div>
+      <a href="{% url 'publications:liste' %}" class="btn btn-ghost">Toutes les publications <i class="bi bi-arrow-right"></i></a>
+    </div>
+    {% if a_la_une %}
+    <div class="row g-4">
+      {% for p in a_la_une %}
+      <div class="col-md-6 col-lg-4">{% include 'public/_post_card.html' %}</div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card"><div class="empty-state"><i class="bi bi-newspaper"></i><h3>Aucune publication pour le moment</h3><p class="mb-0">Les avis de concours et les actualités apparaîtront ici.</p></div></div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section section-alt" id="participer">
+  <div class="container">
+    <div class="text-center mb-5">
+      <div class="section-kicker">Participer</div>
+      <h2 class="section-title">Comment se déroule le concours</h2>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-3"><div class="feature"><div class="step">1</div><h3>Le lycée s'inscrit</h3><p>Chaque établissement reçoit un code d'accès personnel pour son espace lycée.</p></div></div>
+      <div class="col-md-6 col-lg-3"><div class="feature"><div class="step">2</div><h3>Il présente ses élèves</h3><p>Jusqu'à 5 élèves en Première et 5 en Terminale, séries S1 et S2.</p></div></div>
+      <div class="col-md-6 col-lg-3"><div class="feature"><div class="step">3</div><h3>L'épreuve est corrigée</h3><p>Les candidatures validées passent l'épreuve, corrigée par un jury de correcteurs.</p></div></div>
+      <div class="col-md-6 col-lg-3"><div class="feature"><div class="step">4</div><h3>Les lauréats sont classés</h3><p>Un classement national est établi par niveau et les résultats sont publiés ici.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section pb-0">
+  <div class="container">
+    <div class="cta-band">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+          <h2 class="mb-2">Vous représentez un lycée ?</h2>
+          <p class="mb-0">Connectez-vous à votre espace avec le code unique transmis par l'organisation pour inscrire vos élèves et suivre leurs candidatures.</p>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+          <a href="{% url 'accounts:school_login' %}" class="btn btn-accent btn-lg"><i class="bi bi-box-arrow-in-right"></i> Accéder à l'espace lycée</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

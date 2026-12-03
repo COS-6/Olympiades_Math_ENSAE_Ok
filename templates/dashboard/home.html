@@ -1,76 +1,11 @@
 {% extends 'base.html' %}
-{% block title %}Accueil - Olympiades ENSAE{% endblock %}
+{% block title %}Accueil{% endblock %}
 {% block content %}
-<div class="row">
-    <div class="col-12">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h1><i class="bi bi-house-fill"></i> Tableau de bord</h1>
-            <span class="badge bg-primary fs-6">
-                <i class="bi bi-calendar-check"></i> Année {{ current_year }}
-            </span>
-        </div>
-        
-        {% if user.is_staff %}
-        <div class="row g-3">
-            <div class="col-md-3">
-                <div class="card text-white bg-primary h-100">
-                    <div class="card-body">
-                        <h5 class="card-title"><i class="bi bi-building"></i> Lycées</h5>
-                        <h2>{{ total_schools|default:0 }}</h2>
-                        <small>actifs en {{ current_year }}</small>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card text-white bg-success h-100">
-                    <div class="card-body">
-                        <h5 class="card-title"><i class="bi bi-people"></i> Élèves</h5>
-                        <h2>{{ total_students|default:0 }}</h2>
-                        <small>inscrits en {{ current_year }}</small>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card text-white bg-warning h-100">
-                    <div class="card-body">
-                        <h5 class="card-title"><i class="bi bi-clock"></i> En attente</h5>
-                        <h2>{{ pending_students|default:0 }}</h2>
-                        <small>à valider</small>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card text-white bg-info h-100">
-                    <div class="card-body">
-                        <h5 class="card-title"><i class="bi bi-check-circle"></i> Validés</h5>
-                        <h2>{{ validated_students|default:0 }}</h2>
-                        <small>confirmés</small>
-                    </div>
-                </div>
-            </div>
-        </div>
-        
-        <div class="mt-4">
-            <a href="{% url 'students:list' %}" class="btn btn-primary">
-                <i class="bi bi-list"></i> Liste des élèves
-            </a>
-            <a href="{% url 'dashboard:stats' %}" class="btn btn-success">
-                <i class="bi bi-graph-up"></i> Statistiques détaillées
-            </a>
-            <a href="{% url 'grading:assignations_dashboard' %}" class="btn btn-info">
-                <i class="bi bi-diagram-3"></i> Assignations
-            </a>
-            <a href="/admin/" class="btn btn-secondary">
-                <i class="bi bi-gear"></i> Administration
-            </a>
-        </div>
-        {% else %}
-        <div class="alert alert-info">
-            <h4>Bienvenue sur la plateforme des Olympiades Mathématiques ENSAE</h4>
-            <p>Année en cours : <strong>{{ current_year }}</strong></p>
-            <p>Connectez-vous pour accéder à votre espace.</p>
-        </div>
-        {% endif %}
-    </div>
-</div>
+<div class="page-header"><div><h1>Bienvenue</h1><p class="lead-sm">Édition {{ current_year }} des Olympiades de Mathématiques.</p></div></div>
+<div class="card"><div class="empty-state">
+  <i class="bi bi-person-lock"></i>
+  <h3>Votre compte n'a pas encore de rôle</h3>
+  <p>Il n'est rattaché ni à l'administration ni à un correcteur. Contactez l'organisation du concours pour obtenir les accès nécessaires.</p>
+  <a href="{% url 'publications:home' %}" class="btn btn-ghost btn-sm"><i class="bi bi-globe2"></i> Retour au site</a>
+</div></div>
 {% endblock %}

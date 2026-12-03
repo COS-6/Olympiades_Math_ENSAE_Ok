@@ -8,7 +8,7 @@ class NoteAdmin(admin.ModelAdmin):
     list_display = ['eleve', 'note', 'rang_niveau', 'classe', 'correcteur', 'annee', 'date_saisie']
     list_filter = ['classe', 'annee', 'correcteur']
     search_fields = ['eleve__nom', 'eleve__prenom', 'eleve__code_eleve']
-    readonly_fields = ['date_saisie', 'date_modification']
+    readonly_fields = ['classe', 'annee', 'date_saisie', 'date_modification']
 
     fieldsets = (
         ('Élève et Note', {

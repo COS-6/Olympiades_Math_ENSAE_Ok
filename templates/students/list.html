@@ -69,7 +69,7 @@
                 </td>
                 <td>
                     <a href="{% url 'students:detail' eleve.pk %}" class="btn btn-sm btn-info">Voir</a>
-                    {% if eleve.statut_validation == 'en_attente' and user.is_staff %}
+                    {% if eleve.statut_validation == 'en_attente' and voit_noms %}
                         <form method="post" action="{% url 'students:validate' eleve.pk %}" class="d-inline">
                             {% csrf_token %}
                             <button type="submit" class="btn btn-sm btn-success">Valider</button>

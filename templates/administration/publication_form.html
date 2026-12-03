@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+{% block title %}{{ titre }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <nav aria-label="Fil d'Ariane"><ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'administration:publications' %}">Publications</a></li>
+      <li class="breadcrumb-item active">{% if publication %}Modifier{% else %}Nouvelle{% endif %}</li>
+    </ol></nav>
+    <h1>{{ titre }}</h1>
+  </div>
+  {% if publication %}
+  <div class="page-actions"><a href="{{ publication.get_absolute_url }}" class="btn btn-ghost" target="_blank" rel="noopener"><i class="bi bi-eye"></i> Aperçu</a></div>
+  {% endif %}
+</div>
+
+<form method="post" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="row g-4">
+    <div class="col-xl-8">
+      <div class="card"><div class="card-body p-4">
+        {{ form.titre|as_crispy_field }}
+        {{ form.resume|as_crispy_field }}
+        {{ form.contenu|as_crispy_field }}
+      </div></div>
+    </div>
+    <div class="col-xl-4">
+      <div class="card mb-4"><div class="card-body">
+        <div class="form-section-title">Publication</div>
+        {{ form.statut|as_crispy_field }}
+        {{ form.date_publication|as_crispy_field }}
+        {{ form.epingle|as_crispy_field }}
+        <div class="d-grid gap-2 mt-3">
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Enregistrer</button>
+          <a href="{% url 'administration:publications' %}" class="btn btn-ghost">Annuler</a>
+        </div>
+      </div></div>
+      <div class="card mb-4"><div class="card-body">
+        <div class="form-section-title">Classement</div>
+        {{ form.categorie|as_crispy_field }}
+        {{ form.date_limite|as_crispy_field }}
+      </div></div>
+      <div class="card"><div class="card-body">
+        <div class="form-section-title">Médias</div>
+        {{ form.image|as_crispy_field }}
+        {{ form.piece_jointe|as_crispy_field }}
+      </div></div>
+    </div>
+  </div>
+</form>
+{% endblock %}

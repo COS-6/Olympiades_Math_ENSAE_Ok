@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}Publications{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Publications</h1>
+    <p class="lead-sm">Avis de concours, actualités et résultats affichés sur la page d'accueil publique.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{% url 'publications:home' %}" class="btn btn-ghost" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Voir le site</a>
+    <a href="{% url 'administration:publication_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Nouvelle publication</a>
+  </div>
+</div>
+
+<div class="chip-filter mb-3">
+  <a href="{% url 'administration:publications' %}" class="{% if not statut %}active{% endif %}">Toutes</a>
+  <a href="?statut=publie" class="{% if statut == 'publie' %}active{% endif %}">Publiées</a>
+  <a href="?statut=brouillon" class="{% if statut == 'brouillon' %}active{% endif %}">Brouillons</a>
+</div>
+
+<div class="table-card">
+  {% if page.object_list %}
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead><tr><th>Titre</th><th>Catégorie</th><th>Statut</th><th>Publication</th><th>Auteur</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for p in page.object_list %}
+        <tr>
+          <td style="max-width:380px"><div class="fw-semibold">{% if p.epingle %}<i class="bi bi-pin-angle-fill pin" title="Épinglée"></i> {% endif %}{{ p.titre }}</div>
+            <div class="small text-muted text-truncate">{{ p.resume }}</div></td>
+          <td><span class="cat cat-{{ p.categorie }}">{{ p.get_categorie_display }}</span></td>
+          <td>{% if p.est_visible %}<span class="badge bg-success"><span class="dot"></span> En ligne</span>{% elif p.est_programmee %}<span class="badge bg-info"><i class="bi bi-clock"></i> Programmée</span>{% else %}<span class="badge bg-secondary">Brouillon</span>{% endif %}</td>
+          <td class="small text-muted text-nowrap">{{ p.date_publication|date:"d/m/Y H:i" }}</td>
+          <td class="small">{% if p.auteur %}{{ p.auteur.get_full_name|default:p.auteur.username }}{% else %}—{% endif %}</td>
+          <td class="text-end text-nowrap">
+            <a href="{{ p.get_absolute_url }}" class="btn btn-sm btn-ghost" title="Aperçu" target="_blank" rel="noopener"><i class="bi bi-eye"></i></a>
+            <a href="{% url 'administration:publication_edit' p.pk %}" class="btn btn-sm btn-ghost" title="Modifier"><i class="bi bi-pencil"></i></a>
+            <form method="post" action="{% url 'administration:publication_delete' p.pk %}" class="d-inline" data-confirm="Supprimer définitivement « {{ p.titre }} » ?">{% csrf_token %}
+              <button class="btn btn-sm btn-outline-danger" title="Supprimer"><i class="bi bi-trash"></i></button></form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><i class="bi bi-megaphone"></i><h3>Aucune publication</h3><p>Commencez par publier l'avis de concours de l'édition.</p>
+    <a href="{% url 'administration:publication_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Nouvelle publication</a></div>
+  {% endif %}
+</div>
+{% include 'administration/_pagination.html' %}
+{% endblock %}

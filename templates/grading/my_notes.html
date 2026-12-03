@@ -1,53 +1,36 @@
 {% extends 'base.html' %}
 {% block title %}Mes notes{% endblock %}
 {% block content %}
-<h1 class="mb-4"><i class="bi bi-clipboard-check"></i> Mes notes</h1>
-<div class="row g-3 mb-4">
-    <div class="col-md-4">
-        <div class="card bg-primary text-white">
-            <div class="card-body">
-                <h5>Total de notes</h5>
-                <h2>{{ total }}</h2>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card bg-success text-white">
-            <div class="card-body">
-                <h5>Moyenne</h5>
-                <h2>{{ moyenne|floatformat:2|default:"N/A" }}</h2>
-            </div>
-        </div>
-    </div>
+<div class="page-header">
+  <div><h1>Mes notes</h1><p class="lead-sm">Historique de toutes les notes que vous avez saisies.</p></div>
+  <div class="page-actions"><a href="{% url 'grading:add_note' %}" class="btn btn-primary"><i class="bi bi-pencil-square"></i> Saisir une note</a></div>
 </div>
-<div class="table-responsive">
-    <table class="table table-striped">
-        <thead>
-            <tr>
-                <th>Code Élève</th>
-                <th>Note</th>
-                <th>Rang</th>
-                <th>Classe</th>
-                <th>Série</th>
-                <th>Date</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for note in notes %}
-            <tr>
-                <td><code>{{ note.eleve.code_eleve }}</code></td>
-                <td><strong>{{ note.note }}/20</strong></td>
-                <td>{{ note.rang_niveau }}</td>
-                <td>{{ note.classe }}</td>
-                <td>{{ note.eleve.serie }}</td>
-                <td>{{ note.date_saisie|date:"d/m/Y" }}</td>
-            </tr>
-            {% empty %}
-            <tr>
-                <td colspan="6" class="text-center">Aucune note</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3"><div class="kpi"><span class="kpi-icon"><i class="bi bi-journal-check"></i></span>
+    <div><p class="kpi-label">Notes saisies</p><div class="kpi-value">{{ total }}</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="kpi"><span class="kpi-icon accent"><i class="bi bi-calculator"></i></span>
+    <div><p class="kpi-label">Moyenne de mes notes</p><div class="kpi-value">{{ moyenne|floatformat:2|default:"—" }}<small>/20</small></div></div></div></div>
+</div>
+<div class="table-card">
+  {% if notes %}
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Copie</th><th>Niveau</th><th>Note</th><th>Rang</th><th>Édition</th><th>Saisie le</th><th class="text-end"></th></tr></thead>
+    <tbody>
+    {% for note in notes %}
+      <tr>
+        <td><span class="code">{{ note.eleve.code_eleve }}</span></td>
+        <td><span class="badge badge-soft">{{ note.classe }} {{ note.eleve.serie }}</span></td>
+        <td><strong class="fs-6">{{ note.note|floatformat:2 }}</strong><span class="text-muted">/20</span></td>
+        <td>{% if note.rang_niveau %}{{ note.rang_niveau }}<sup>e</sup>{% else %}—{% endif %}</td>
+        <td>{{ note.annee }}</td>
+        <td class="small text-muted">{{ note.date_saisie|date:"d/m/Y" }}</td>
+        <td class="text-end"><a href="{% url 'grading:edit_note' note.pk %}" class="btn btn-sm btn-ghost"><i class="bi bi-pencil"></i></a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="empty-state"><i class="bi bi-journal"></i><h3>Aucune note saisie</h3><a href="{% url 'grading:add_note' %}" class="btn btn-primary btn-sm mt-2">Saisir une première note</a></div>
+  {% endif %}
 </div>
 {% endblock %}

@@ -64,6 +64,8 @@ INSTALLED_APPS = [
     'grading.apps.GradingConfig',
     'accounts.apps.AccountsConfig',
     'dashboard.apps.DashboardConfig',
+    'publications.apps.PublicationsConfig',
+    'administration.apps.AdministrationConfig',
     # Applications tierces
     'crispy_forms',
     'crispy_bootstrap5',
@@ -105,6 +107,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'administration.context_processors.navigation',
             ],
         },
     },
@@ -183,11 +186,36 @@ if not DEBUG:
     CSRF_COOKIE_SECURE = True
     SECURE_BROWSER_XSS_FILTER = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
+    # HSTS : le navigateur refuse ensuite toute connexion non chiffrée au site.
+    # Une fois servi, il n'est plus possible de revenir en HTTP pendant cette
+    # durée : à désactiver (DJANGO_HSTS_SECONDS=0) si le site n'est pas en HTTPS.
+    SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', 31536000))
+    # Choix volontaires : le site est un sous-domaine de pythonanywhere.com, on
+    # ne s'engage ni pour ses sous-domaines ni sur la liste de préchargement.
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_HSTS_PRELOAD = False
+    SILENCED_SYSTEM_CHECKS = ['security.W005', 'security.W021']
+
+# E-mails (réinitialisation des mots de passe). Par défaut, les e-mails sont
+# affichés dans la console / le journal du serveur. En production, définir
+# EMAIL_URL, ex. : smtp+tls://adresse%40gmail.com:mot-de-passe-application@smtp.gmail.com:587
+EMAIL_CONFIG = environ.Env().email_url('EMAIL_URL', default='consolemail://')
+globals().update(EMAIL_CONFIG)
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'Olympiades ENSAE <no-reply@olympiades.local>')
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24  # liens de réinitialisation valables 24 h
+
+# Erreurs 500 envoyées par e-mail aux administrateurs (DJANGO_ADMINS="Nom:mail,Nom2:mail2")
+ADMINS = [tuple(a.split(':', 1)) for a in os.environ.get('DJANGO_ADMINS', '').split(',') if ':' in a]
+
+# Données personnelles : durée de conservation des données nominatives des
+# candidats, en années après l'édition (voir la commande anonymiser_donnees).
+DUREE_CONSERVATION_ANNEES = int(os.environ.get('DUREE_CONSERVATION_ANNEES', 3))
 
 # Configuration de l'authentification
 LOGIN_URL = 'accounts:login'
 LOGIN_REDIRECT_URL = 'dashboard:home'
-LOGOUT_REDIRECT_URL = 'accounts:login'
+LOGOUT_REDIRECT_URL = 'publications:home'
 
 # Configuration des messages
 from django.contrib.messages import constants as messages
@@ -198,3 +226,6 @@ MESSAGE_TAGS = {
     messages.WARNING: 'alert-warning',
     messages.ERROR: 'alert-danger',
 }
+
+# Téléversements (pièces jointes des publications : 10 Mo max, contrôlé dans le modèle)
+DATA_UPLOAD_MAX_MEMORY_SIZE = 12 * 1024 * 1024

@@ -1,69 +1,39 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Statistiques - Olympiades ENSAE{% endblock %}
+{% block title %}Statistiques{% endblock %}
 
 {% block extra_css %}
 <style>
+    /* Aligné sur le design system (static/css/app.css) */
     .stat-card {
-        border: none;
-        border-radius: 15px;
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        background: #fff !important; color: var(--ink) !important;
+        border: 1px solid var(--line); border-radius: var(--radius);
+        box-shadow: var(--shadow-sm); position: relative; overflow: hidden; height: 100%;
+        transition: box-shadow .15s, transform .15s;
     }
-    .stat-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 8px 15px rgba(0, 0, 0, 0.15);
-    }
-    .stat-icon {
-        font-size: 2.5rem;
-        opacity: 0.8;
-    }
-    .stat-number {
-        font-size: 2.2rem;
-        font-weight: 700;
-        margin: 0.5rem 0;
-    }
-    .stat-label {
-        font-size: 0.9rem;
-        color: #ffffff;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
-    .progress-ring {
-        width: 80px;
-        height: 80px;
-    }
-    .chart-container {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        border-radius: 15px;
-        color: white;
-        padding: 1.5rem;
-    }
-    .ranking-item {
-        border: none;
-        border-radius: 10px;
-        margin-bottom: 0.5rem;
-        transition: all 0.3s ease;
-    }
-    .ranking-item:hover {
-        background-color: #f8f9fa;
-        transform: translateX(5px);
-    }
-    .badge-rank {
-        width: 32px;
-        height: 32px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: bold;
-        color: white;
-    }
-    .badge-1 { background: linear-gradient(135deg, #FFD700, #FFA500); }
-    .badge-2 { background: linear-gradient(135deg, #C0C0C0, #A0A0A0); }
-    .badge-3 { background: linear-gradient(135deg, #CD7F32, #A0522D); }
-    .badge-other { background: linear-gradient(135deg, #6c757d, #495057); }
+    .stat-card:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
+    .stat-card::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--brand-600); }
+    .stat-card.bg-success::before { background: var(--ok); }
+    .stat-card.bg-info::before { background: var(--brand-500); }
+    .stat-card.bg-warning::before { background: var(--accent-500); }
+    .stat-card.bg-danger::before { background: var(--bad); }
+    .stat-card .card-body { text-align: left !important; padding: 1.2rem 1.3rem !important; }
+    .stat-icon { font-size: 1.25rem; width: 44px; height: 44px; border-radius: 12px; display: inline-grid; place-items: center; background: var(--brand-50); color: var(--brand-600); opacity: 1; }
+    .stat-card.bg-success .stat-icon { background: var(--ok-bg); color: var(--ok); }
+    .stat-card.bg-warning .stat-icon { background: var(--accent-100); color: var(--accent-600); }
+    .stat-card.bg-danger .stat-icon { background: var(--bad-bg); color: var(--bad); }
+    .stat-number { font-size: 1.8rem; font-weight: 800; margin: .6rem 0 .1rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .stat-label { font-size: .8rem; font-weight: 600; color: var(--muted) !important; text-transform: none; letter-spacing: 0; }
+    .stat-card small, .stat-card .small { color: var(--muted) !important; }
+    .chart-container { background: linear-gradient(150deg, var(--brand-700), var(--brand-900)); border-radius: var(--radius); color: #fff; padding: 1.5rem; }
+    .ranking-item { border: none; border-radius: 10px; margin-bottom: .4rem; transition: background-color .15s; }
+    .ranking-item:hover { background-color: var(--brand-50); }
+    .badge-rank { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; }
+    .badge-1 { background: var(--accent-500); color: var(--brand-900); }
+    .badge-2 { background: #9aa7b8; }
+    .badge-3 { background: #b9773d; }
+    .badge-other { background: #e9edf3; color: var(--ink-2); }
 </style>
 {% endblock %}
 
@@ -71,7 +41,7 @@
 <!-- En-tête avec sélecteur d'année -->
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h1 class="mb-1 text-dark"><i class="bi bi-graph-up-arrow text-primary"></i> Tableau de Bord Statistiques</h1>
+        <h1 class="mb-1">Statistiques &amp; classements</h1>
         <p class="text-muted mb-0">Vue d'ensemble des performances - Année {{ year }}</p>
     </div>
     <div class="d-flex align-items-center gap-2">
@@ -139,7 +109,7 @@
             </div>
             <div class="stat-label">Meilleure Note</div>
             {% if meilleur_eleve %}
-            <small class="opacity-75">{{ meilleur_eleve.eleve.nom_complet|truncatechars:20 }}</small>
+            <small class="opacity-75">{% if anonyme %}{{ meilleur_eleve.eleve.code_eleve }}{% else %}{{ meilleur_eleve.eleve.nom_complet|truncatechars:20 }}{% endif %}</small>
             {% endif %}
         </div>
     </div>
@@ -230,8 +200,9 @@
                                 {{ forloop.counter }}
                             </div>
                             <div class="flex-grow-1">
-                                <h6 class="mb-1">{{ note.eleve.nom_complet }}</h6>
-                                <small class="text-muted">{{ note.eleve.ecole.nom }}</small>
+                                {% if anonyme %}<h6 class="mb-1">{{ note.eleve.code_eleve }}</h6>
+                                <small class="text-muted">Copie anonyme</small>{% else %}<h6 class="mb-1">{{ note.eleve.nom_complet }}</h6>
+                                <small class="text-muted">{{ note.eleve.ecole.nom }}</small>{% endif %}
                             </div>
                             <div class="text-end">
                                 <span class="badge bg-success fs-6">{{ note.note }}/20</span>
@@ -266,8 +237,9 @@
                                 {{ forloop.counter }}
                             </div>
                             <div class="flex-grow-1">
-                                <h6 class="mb-1">{{ note.eleve.nom_complet }}</h6>
-                                <small class="text-muted">{{ note.eleve.ecole.nom }}</small>
+                                {% if anonyme %}<h6 class="mb-1">{{ note.eleve.code_eleve }}</h6>
+                                <small class="text-muted">Copie anonyme</small>{% else %}<h6 class="mb-1">{{ note.eleve.nom_complet }}</h6>
+                                <small class="text-muted">{{ note.eleve.ecole.nom }}</small>{% endif %}
                             </div>
                             <div class="text-end">
                                 <span class="badge bg-success fs-6">{{ note.note }}/20</span>
@@ -291,8 +263,8 @@
     <div class="card-body text-center py-4">
         <h5 class="mb-3">Exporter les Statistiques</h5>
         <div class="d-flex justify-content-center gap-3 flex-wrap">
-            {% if user.is_staff %}
-            <a href="{% url 'dashboard:export_pdf' %}" class="btn btn-danger btn-lg px-4">
+            {% if peut_exporter %}
+            <a href="{% url 'dashboard:export_pdf' %}?year={{ year }}" class="btn btn-danger btn-lg px-4">
                 <i class="bi bi-file-pdf"></i> Export PDF Complet
             </a>
             <a href="{% url 'dashboard:export_excel' %}?year={{ year }}" class="btn btn-success btn-lg px-4">

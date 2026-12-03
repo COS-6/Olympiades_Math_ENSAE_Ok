@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}Lycées{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Lycées</h1>
+    <p class="lead-sm">{{ total }} établissement{{ total|pluralize }} {% if q or statut or annee %}correspondant aux filtres{% else %}enregistré{{ total|pluralize }}{% endif %}.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{% url 'administration:ecole_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Ajouter un lycée</a>
+  </div>
+</div>
+
+<form class="filter-bar row g-2 align-items-center" method="get">
+  <div class="col-md-5"><div class="input-icon"><i class="bi bi-search"></i>
+    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Nom, région, commune, code d'accès…"></div></div>
+  <div class="col-6 col-md-2"><select name="statut" class="form-select">
+    <option value="">Tous les statuts</option>
+    <option value="actif" {% if statut == 'actif' %}selected{% endif %}>Actifs</option>
+    <option value="desactive" {% if statut == 'desactive' %}selected{% endif %}>Désactivés</option>
+  </select></div>
+  <div class="col-6 col-md-2"><select name="annee" class="form-select">
+    <option value="">Toutes éditions</option>
+    {% for a in annees %}<option value="{{ a }}" {% if annee == a|stringformat:"s" %}selected{% endif %}>{{ a }}</option>{% endfor %}
+  </select></div>
+  <div class="col-md-3 d-flex gap-2"><button class="btn btn-primary flex-grow-1"><i class="bi bi-funnel"></i> Filtrer</button>
+    {% if q or statut or annee %}<a href="{% url 'administration:ecoles' %}" class="btn btn-ghost">Effacer</a>{% endif %}</div>
+</form>
+
+<div class="table-card">
+  {% if page.object_list %}
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead><tr><th>Lycée</th><th>Localisation</th><th>Code d'accès</th><th>Candidats</th><th>Statut</th><th></th></tr></thead>
+      <tbody>
+      {% for e in page.object_list %}
+        <tr>
+          <td><a href="{% url 'administration:ecole_detail' e.pk %}" class="fw-semibold text-body">{{ e.nom }}</a><div class="small text-muted">{{ e.email }}</div></td>
+          <td class="small">{{ e.commune }}<div class="text-muted">{{ e.region }}</div></td>
+          <td><span class="code">{{ e.code_unique }}</span></td>
+          <td class="small"><strong>{{ e.nb_eleves }}</strong>/10 <span class="text-muted">· {{ e.nb_valides }} validé{{ e.nb_valides|pluralize }}</span></td>
+          <td>{% if e.statut == 'actif' %}<span class="badge bg-success">Actif</span>{% else %}<span class="badge bg-secondary">Désactivé</span>{% endif %}</td>
+          <td class="text-end"><a href="{% url 'administration:ecole_detail' e.pk %}" class="btn btn-sm btn-ghost">Ouvrir <i class="bi bi-chevron-right"></i></a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><i class="bi bi-buildings"></i><h3>Aucun lycée trouvé</h3>
+    {% if q or statut or annee %}<a href="{% url 'administration:ecoles' %}">Effacer les filtres</a>{% else %}<a href="{% url 'administration:ecole_create' %}" class="btn btn-primary btn-sm mt-2">Ajouter le premier lycée</a>{% endif %}</div>
+  {% endif %}
+</div>
+{% include 'administration/_pagination.html' %}
+{% endblock %}

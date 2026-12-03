@@ -1,108 +1,85 @@
 {% extends 'base.html' %}
-
-{% block title %}Dashboard Lycée - {{ ecole.nom }}{% endblock %}
+{% load ui %}
+{% block title %}{{ ecole.nom }}{% endblock %}
 
 {% block content %}
-<h1 class="mb-4"><i class="bi bi-building"></i> {{ ecole.nom }}</h1>
-
-<div class="row g-3 mb-4">
-    <div class="col-md-3">
-        <div class="card bg-primary text-white">
-            <div class="card-body">
-                <h5>Élèves inscrits</h5>
-                <h2>{{ ecole.nombre_eleves }}/10</h2>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-3">
-        <div class="card bg-success text-white">
-            <div class="card-body">
-                <h5>Élèves validés</h5>
-                <h2>{{ valides_count }}</h2>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-3">
-        <div class="card bg-info text-white">
-            <div class="card-body">
-                <h5>Places Première</h5>
-                <h2>{{ premiere_count }}/5</h2>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-3">
-        <div class="card bg-warning text-white">
-            <div class="card-body">
-                <h5>Places Terminale</h5>
-                <h2>{{ terminale_count }}/5</h2>
-            </div>
-        </div>
-    </div>
+<div class="page-header">
+  <div>
+    <h1>{{ ecole.nom }}</h1>
+    <p class="lead-sm"><i class="bi bi-geo-alt"></i> {{ ecole.commune }}, {{ ecole.region }} · Code d'accès <span class="code">{{ ecole.code_unique }}</span></p>
+  </div>
+  <div class="page-actions">
+    {% if peut_inscrire %}
+    <a href="{% url 'students:add' %}" class="btn btn-primary"><i class="bi bi-person-plus"></i> Inscrire un élève</a>
+    {% endif %}
+  </div>
 </div>
 
-<div class="mb-3">
-    <a href="{% url 'students:add' %}" class="btn btn-primary">
-        <i class="bi bi-plus-circle"></i> Inscrire un élève
-    </a>
-    <a href="{% url 'schools:profile' %}" class="btn btn-secondary">
-        <i class="bi bi-person"></i> Mon profil
-    </a>
+{% if not annee %}
+<div class="alert alert-info"><i class="bi bi-info-circle"></i> Aucune édition n'est ouverte pour le moment. Les inscriptions seront possibles dès l'ouverture de la prochaine édition.</div>
+{% elif not participe %}
+<div class="alert alert-warning"><i class="bi bi-exclamation-triangle"></i> Votre lycée n'est pas encore inscrit à l'édition {{ annee.annee }}. Contactez l'organisation du concours pour pouvoir présenter des élèves.</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3"><div class="kpi"><span class="kpi-icon"><i class="bi bi-people"></i></span>
+    <div class="flex-grow-1"><p class="kpi-label">Élèves inscrits</p><div class="kpi-value">{{ eleves|length }}<small>/{{ quota_total }}</small></div>
+    <div class="progress"><div class="progress-bar" style="width:{% if quota_total %}{% widthratio eleves|length quota_total 100 %}{% else %}0{% endif %}%"></div></div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="kpi"><span class="kpi-icon ok"><i class="bi bi-patch-check"></i></span>
+    <div><p class="kpi-label">Candidatures validées</p><div class="kpi-value">{{ valides_count }}</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="kpi"><span class="kpi-icon"><i class="bi bi-1-circle"></i></span>
+    <div class="flex-grow-1"><p class="kpi-label">Première</p><div class="kpi-value">{{ premiere_count }}<small>/{{ quota }}</small></div>
+    <div class="progress"><div class="progress-bar" style="width:{% if quota %}{% widthratio premiere_count quota 100 %}{% else %}0{% endif %}%"></div></div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="kpi"><span class="kpi-icon accent"><i class="bi bi-2-circle"></i></span>
+    <div class="flex-grow-1"><p class="kpi-label">Terminale</p><div class="kpi-value">{{ terminale_count }}<small>/{{ quota }}</small></div>
+    <div class="progress"><div class="progress-bar" style="width:{% if quota %}{% widthratio terminale_count quota 100 %}{% else %}0{% endif %}%;background:var(--accent-500)"></div></div></div></div></div>
 </div>
 
 <div class="card">
-    <div class="card-header">
-        <h5>Mes élèves inscrits</h5>
-    </div>
-    <div class="card-body">
-        <div class="table-responsive">
-            <table class="table table-striped align-middle">
-                <thead>
-                    <tr>
-                        <th>Code</th>
-                        <th>Nom</th>
-                        <th>Prénom</th>
-                        <th>Classe</th>
-                        <th>Série</th>
-                        <th>Statut</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for eleve in eleves %}
-                    <tr>
-                        <td>{{ eleve.code_eleve }}</td>
-                        <td>{{ eleve.nom }}</td>
-                        <td>{{ eleve.prenom }}</td>
-                        <td>{{ eleve.classe }}</td>
-                        <td>{{ eleve.serie }}</td>
-                        <td>
-                            {% if eleve.statut_validation == 'valide' %}
-                                <span class="badge bg-success">Validé</span>
-                            {% elif eleve.statut_validation == 'rejete' %}
-                                <span class="badge bg-danger">Rejeté</span>
-                            {% else %}
-                                <span class="badge bg-warning text-dark">En attente</span>
-                            {% endif %}
-                        </td>
-                        <td>
-                            <a href="{% url 'students:detail' eleve.pk %}" class="btn btn-sm btn-info">Voir</a>
-                            {% if eleve.peut_etre_modifie %}
-                                <a href="{% url 'students:edit' eleve.pk %}" class="btn btn-sm btn-warning">Modifier</a>
-                                <a href="{% url 'students:delete' eleve.pk %}" class="btn btn-sm btn-danger">Supprimer</a>
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="7" class="text-center">Aucun élève inscrit</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
+  <div class="card-header d-flex justify-content-between align-items-center"><h2>Mes élèves inscrits{% if annee %} — édition {{ annee.annee }}{% endif %}</h2>
+    <span class="small text-muted">Une candidature validée ne peut plus être modifiée.</span></div>
+  {% if eleves %}
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Élève</th><th>Code candidat</th><th>Niveau</th><th>Statut</th><th class="text-end">Actions</th></tr></thead>
+    <tbody>
+    {% for e in eleves %}
+      <tr>
+        <td><div class="d-flex align-items-center gap-2"><span class="avatar">{{ e.nom_complet|initiales }}</span>
+          <div><div class="fw-semibold">{{ e.nom|upper }} {{ e.prenom }}</div><div class="small text-muted">{{ e.email }}</div></div></div></td>
+        <td><span class="code">{{ e.code_eleve }}</span></td>
+        <td><span class="badge badge-soft">{{ e.classe }} {{ e.serie }}</span></td>
+        <td>{% include 'administration/_statut_eleve.html' %}{% if e.motif_rejet %}<div class="small text-muted mt-1">{{ e.motif_rejet }}</div>{% endif %}</td>
+        <td class="text-end text-nowrap">
+          <a href="{% url 'students:detail' e.pk %}" class="btn btn-sm btn-ghost">Voir</a>
+          {% if e.peut_etre_modifie %}
+            <a href="{% url 'students:edit' e.pk %}" class="btn btn-sm btn-ghost" title="Modifier"><i class="bi bi-pencil"></i></a>
+            <a href="{% url 'students:delete' e.pk %}" class="btn btn-sm btn-outline-danger" title="Retirer"><i class="bi bi-trash"></i></a>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="empty-state"><i class="bi bi-person-plus"></i><h3>Aucun élève inscrit pour le moment</h3>
+    {% if peut_inscrire %}<p>Présentez jusqu'à {{ quota }} élèves de Première et autant de Terminale.</p>
+    <a href="{% url 'students:add' %}" class="btn btn-primary btn-sm"><i class="bi bi-person-plus"></i> Inscrire un premier élève</a>{% endif %}</div>
+  {% endif %}
 </div>
+
+{% if anciennes %}
+<div class="card mt-4">
+  <div class="card-header"><h2>Éditions précédentes</h2></div>
+  <div class="table-responsive"><table class="table">
+    <thead><tr><th>Édition</th><th>Élève</th><th>Code candidat</th><th>Niveau</th><th>Statut</th></tr></thead>
+    <tbody>
+    {% for e in anciennes %}
+      <tr><td>{{ e.annee_participation_id }}</td><td class="fw-semibold">{{ e.nom|upper }} {{ e.prenom }}</td>
+        <td><span class="code">{{ e.code_eleve }}</span></td><td><span class="badge badge-soft">{{ e.classe }} {{ e.serie }}</span></td>
+        <td>{% include 'administration/_statut_eleve.html' %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
 {% endblock %}

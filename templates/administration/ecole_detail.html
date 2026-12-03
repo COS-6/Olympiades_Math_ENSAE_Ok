@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}{{ ecole.nom }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <nav aria-label="Fil d'Ariane"><ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'administration:ecoles' %}">Lycées</a></li>
+      <li class="breadcrumb-item active">{{ ecole.nom|truncatechars:40 }}</li>
+    </ol></nav>
+    <h1 class="d-flex align-items-center gap-2 flex-wrap">{{ ecole.nom }}
+      {% if ecole.statut == 'actif' %}<span class="badge bg-success fs-6">Actif</span>{% else %}<span class="badge bg-secondary fs-6">Désactivé</span>{% endif %}</h1>
+    <p class="lead-sm"><i class="bi bi-geo-alt"></i> {{ ecole.commune }}, {{ ecole.departement }} — {{ ecole.region }}</p>
+  </div>
+  <div class="page-actions">
+    <a href="{% url 'administration:ecole_edit' ecole.pk %}" class="btn btn-ghost"><i class="bi bi-pencil"></i> Modifier</a>
+    <form method="post" action="{% url 'administration:ecole_toggle' ecole.pk %}" data-confirm="{% if ecole.statut == 'actif' %}Désactiver ce lycée ? Il ne pourra plus se connecter.{% else %}Réactiver ce lycée ?{% endif %}">{% csrf_token %}
+      {% if ecole.statut == 'actif' %}<button class="btn btn-outline-danger"><i class="bi bi-slash-circle"></i> Désactiver</button>
+      {% else %}<button class="btn btn-outline-success"><i class="bi bi-check-circle"></i> Réactiver</button>{% endif %}
+    </form>
+  </div>
+</div>
+
+{% include 'administration/_secret.html' %}
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card mb-4">
+      <div class="card-header"><h2>Accès à l'espace lycée</h2></div>
+      <div class="card-body">
+        <p class="small text-muted mb-1">Code d'accès</p>
+        <div class="d-flex align-items-center gap-2 mb-3">
+          <span class="code fs-6">{{ ecole.code_unique }}</span>
+          <button type="button" class="btn btn-sm btn-ghost" data-copy="{{ ecole.code_unique }}"><i class="bi bi-clipboard"></i> Copier</button>
+        </div>
+        <p class="small text-muted">Le mot de passe est chiffré et ne peut pas être affiché. Le lycée peut le changer lui-même ou utiliser « Mot de passe oublié » (lien envoyé à {{ ecole.email }}). Sinon, générez-en un nouveau.</p>
+        {% if ecole.user and ecole.user.last_login %}<p class="small text-muted"><i class="bi bi-clock-history"></i> Dernière connexion le {{ ecole.user.last_login|date:"d/m/Y à H:i" }}</p>{% endif %}
+        <form method="post" action="{% url 'administration:ecole_reset_password' ecole.pk %}" data-confirm="Générer un nouveau mot de passe ? L'ancien cessera immédiatement de fonctionner.">{% csrf_token %}
+          <button class="btn btn-ghost w-100"><i class="bi bi-arrow-repeat"></i> Générer un nouveau mot de passe</button>
+        </form>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h2>Coordonnées</h2></div>
+      <div class="card-body">
+        <dl class="dl-grid">
+          <dt>E-mail</dt><dd><a href="mailto:{{ ecole.email }}">{{ ecole.email }}</a></dd>
+          <dt>Téléphone</dt><dd>{{ ecole.telephone }}</dd>
+          <dt>Créé le</dt><dd>{{ ecole.date_creation|date:"d/m/Y" }}</dd>
+        </dl>
+      </div>
+    </div>
+    <div class="card mt-4">
+      <div class="card-header"><h2>Participations</h2></div>
+      <div class="card-body">
+        <div class="d-flex flex-wrap gap-1 mb-3">{% for p in participations %}<span class="badge {% if p.annee_id == edition.annee %}badge-accent{% else %}badge-soft{% endif %}">{{ p.annee_id }}</span>{% empty %}<span class="small text-muted">Aucune édition</span>{% endfor %}</div>
+        {% if edition %}
+        <form method="post" action="{% url 'administration:ecole_participation' ecole.pk %}">{% csrf_token %}
+          {% if participe %}<button class="btn btn-ghost w-100"><i class="bi bi-x-circle"></i> Retirer de l'édition {{ edition.annee }}</button>
+          {% else %}<button class="btn btn-primary w-100"><i class="bi bi-plus-circle"></i> Inscrire à l'édition {{ edition.annee }}</button>{% endif %}
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="row g-3 mb-4">
+      <div class="col-sm-4"><div class="kpi"><span class="kpi-icon"><i class="bi bi-people"></i></span><div><p class="kpi-label">Inscrits</p><div class="kpi-value">{{ eleves|length }}</div><p class="kpi-hint">toutes éditions</p></div></div></div>
+      <div class="col-sm-4"><div class="kpi"><span class="kpi-icon ok"><i class="bi bi-1-circle"></i></span><div><p class="kpi-label">Première {{ edition.annee }}</p><div class="kpi-value">{{ nb_premiere }}<small>/{{ edition.quota_par_niveau|default:0 }}</small></div></div></div></div>
+      <div class="col-sm-4"><div class="kpi"><span class="kpi-icon accent"><i class="bi bi-2-circle"></i></span><div><p class="kpi-label">Terminale {{ edition.annee }}</p><div class="kpi-value">{{ nb_terminale }}<small>/{{ edition.quota_par_niveau|default:0 }}</small></div></div></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center"><h2>Candidats du lycée</h2>
+        <a href="{% url 'administration:eleves' %}?ecole={{ ecole.pk }}&annee={{ edition.annee }}" class="small fw-semibold">Gérer dans Candidats</a></div>
+      {% if eleves %}
+      <div class="table-responsive"><table class="table table-hover">
+        <thead><tr><th>Candidat</th><th>Édition</th><th>Niveau</th><th>Statut</th><th></th></tr></thead>
+        <tbody>
+        {% for e in eleves %}
+          <tr>
+            <td><div class="fw-semibold">{{ e.nom_complet }}</div><div class="small text-muted">{{ e.code_eleve }} · né(e) le {{ e.date_naissance|date:"d/m/Y" }}</div></td>
+            <td>{{ e.annee_participation_id }}</td>
+            <td><span class="badge badge-soft">{{ e.classe }} {{ e.serie }}</span></td>
+            <td>{% include 'administration/_statut_eleve.html' %}</td>
+            <td class="text-end"><a href="{% url 'students:detail' e.pk %}" class="btn btn-sm btn-ghost">Voir</a></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      {% else %}
+      <div class="empty-state"><i class="bi bi-person-plus"></i><h3>Aucun candidat inscrit</h3><p class="mb-0">Le lycée n'a pas encore inscrit d'élève.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

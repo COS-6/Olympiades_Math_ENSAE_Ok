@@ -1,37 +1,34 @@
-{% extends 'base.html' %}
+{% extends 'accounts/base_auth.html' %}
+{% block title %}Espace lycée{% endblock %}
 
-{% block title %}Connexion Lycée - Olympiades ENSAE{% endblock %}
+{% block aside %}
+<h2>Inscrivez vos élèves aux Olympiades en quelques minutes.</h2>
+<p>Votre établissement dispose d'un code d'accès unique transmis par l'organisation du concours.</p>
+<ul class="auth-points">
+  <li><i class="bi bi-person-plus"></i><span>Jusqu'à {{ quota|default:5 }} élèves en Première et autant en Terminale</span></li>
+  <li><i class="bi bi-hourglass-split"></i><span>Suivi en direct de la validation des candidatures</span></li>
+  <li><i class="bi bi-pencil-square"></i><span>Modification possible tant que la candidature n'est pas validée</span></li>
+</ul>
+{% endblock %}
 
-{% block content %}
-<div class="row justify-content-center mt-5">
-    <div class="col-md-6 col-lg-4">
-        <div class="card shadow">
-            <div class="card-header bg-success text-white text-center">
-                <h4><i class="bi bi-building"></i> Connexion Lycée</h4>
-            </div>
-            <div class="card-body">
-                <form method="post">
-                    {% csrf_token %}
-                    <div class="mb-3">
-                        <label for="code_unique" class="form-label">Code Unique</label>
-                        <input type="text" class="form-control" id="code_unique" name="code_unique" required placeholder="Ex: ABC123XYZ">
-                    </div>
-                    <div class="mb-3">
-                        <label for="mot_de_passe" class="form-label">Mot de passe</label>
-                        <input type="password" class="form-control" id="mot_de_passe" name="mot_de_passe" required>
-                    </div>
-                    <button type="submit" class="btn btn-success w-100">
-                        <i class="bi bi-box-arrow-in-right"></i> Se connecter
-                    </button>
-                </form>
-                <hr>
-                <div class="text-center">
-                    <a href="{% url 'accounts:login' %}" class="btn btn-outline-secondary btn-sm">
-                        <i class="bi bi-person-badge"></i> Connexion Admin/Correcteur
-                    </a>
-                </div>
-            </div>
-        </div>
+{% block form %}
+<h1>Espace lycée</h1>
+<p class="text-muted mb-4">Connectez-vous avec le code de votre établissement.</p>
+<form method="post" novalidate>
+  {% csrf_token %}
+  <div class="mb-3">
+    <label for="code_unique" class="form-label">Code d'accès du lycée</label>
+    <div class="input-icon"><i class="bi bi-upc-scan"></i>
+      <input type="text" class="form-control text-uppercase" id="code_unique" name="code_unique" placeholder="Ex. : A1B2C3D4E5" autocomplete="username" autofocus required>
     </div>
-</div>
+  </div>
+  <div class="mb-4">
+    <label for="mot_de_passe" class="form-label">Mot de passe</label>
+    <div class="input-icon"><i class="bi bi-lock"></i>
+      <input type="password" class="form-control" id="mot_de_passe" name="mot_de_passe" autocomplete="current-password" required>
+    </div>
+  </div>
+  <button type="submit" class="btn btn-primary btn-lg w-100"><i class="bi bi-box-arrow-in-right"></i> Accéder à mon espace</button>
+</form>
+<p class="small text-muted mt-3 mb-0"><a href="{% url 'accounts:password_reset' %}">Mot de passe oublié ?</a> Un lien de réinitialisation sera envoyé à l'adresse e-mail du lycée. Code d'accès perdu : contactez l'organisation.</p>
 {% endblock %}

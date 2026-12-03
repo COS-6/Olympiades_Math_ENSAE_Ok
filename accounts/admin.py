@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Correcteur, Profile
+from .models import Correcteur, EchecConnexion
 
 @admin.register(Correcteur)
 class CorrecteurAdmin(admin.ModelAdmin):
@@ -15,8 +15,8 @@ class CorrecteurAdmin(admin.ModelAdmin):
         }),
     )
 
-@admin.register(Profile)
-class ProfileAdmin(admin.ModelAdmin):
-    list_display = ['user', 'role', 'telephone', 'date_creation']
-    list_filter = ['role']
-    search_fields = ['user__username', 'user__email']
+@admin.register(EchecConnexion)
+class EchecConnexionAdmin(admin.ModelAdmin):
+    list_display = ['identifiant', 'adresse_ip', 'date']
+    search_fields = ['identifiant', 'adresse_ip']
+    readonly_fields = ['identifiant', 'adresse_ip', 'date']

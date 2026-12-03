@@ -21,7 +21,9 @@ from django.conf.urls.static import static
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('', include('dashboard.urls')),
+    path('', include('publications.urls')),
+    path('tableau-de-bord/', include('dashboard.urls')),
+    path('administration/', include('administration.urls')),
     path('accounts/', include('accounts.urls')),
     path('schools/', include('schools.urls')),
     path('students/', include('students.urls')),

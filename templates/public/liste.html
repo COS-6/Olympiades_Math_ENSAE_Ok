@@ -1,0 +1,42 @@
+{% extends 'public/base_public.html' %}
+{% load ui %}
+{% block title %}{% if categorie_label %}{{ categorie_label }}{% else %}Actualités{% endif %}{% endblock %}
+
+{% block content %}
+<section class="section pb-4">
+  <div class="container">
+    <div class="section-kicker">Publications</div>
+    <h1 class="section-title mb-2">{% if categorie_label %}{{ categorie_label }}{% else %}Toutes les actualités{% endif %}</h1>
+    <p class="text-muted mb-4">Avis de concours, communiqués, résultats et documents officiels.</p>
+    <div class="chip-filter">
+      <a href="{% url 'publications:liste' %}" class="{% if not categorie %}active{% endif %}">Tout</a>
+      {% for code, label, n in categories %}{% if n %}
+      <a href="?categorie={{ code }}" class="{% if categorie == code %}active{% endif %}">{{ label }} <span class="opacity-75">· {{ n }}</span></a>
+      {% endif %}{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="pb-5">
+  <div class="container">
+    {% if page.object_list %}
+    <div class="row g-4">
+      {% for p in page.object_list %}
+      <div class="col-md-6 col-lg-4">{% include 'public/_post_card.html' %}</div>
+      {% endfor %}
+    </div>
+    {% if page.has_other_pages %}
+    <nav class="mt-5 d-flex justify-content-center" aria-label="Pagination">
+      <ul class="pagination">
+        {% if page.has_previous %}<li class="page-item"><a class="page-link" href="{% querystring page=page.previous_page_number %}"><i class="bi bi-chevron-left"></i></a></li>{% endif %}
+        <li class="page-item active"><span class="page-link">{{ page.number }} / {{ page.paginator.num_pages }}</span></li>
+        {% if page.has_next %}<li class="page-item"><a class="page-link" href="{% querystring page=page.next_page_number %}"><i class="bi bi-chevron-right"></i></a></li>{% endif %}
+      </ul>
+    </nav>
+    {% endif %}
+    {% else %}
+    <div class="card"><div class="empty-state"><i class="bi bi-newspaper"></i><h3>Aucune publication dans cette catégorie</h3><a href="{% url 'publications:liste' %}">Voir toutes les publications</a></div></div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

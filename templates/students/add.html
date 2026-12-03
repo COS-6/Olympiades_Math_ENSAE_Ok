@@ -1,65 +1,91 @@
 {% extends 'base.html' %}
-
 {% block title %}Inscrire un élève{% endblock %}
 
 {% block content %}
-<h1 class="mb-4"><i class="bi bi-person-plus"></i> Inscrire un élève</h1>
+<div class="page-header">
+  <div>
+    <nav aria-label="Fil d'Ariane"><ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'schools:dashboard' %}">Mon lycée</a></li>
+      <li class="breadcrumb-item active">Inscrire un élève</li>
+    </ol></nav>
+    <h1>Inscrire un élève</h1>
+    <p class="lead-sm">La candidature sera examinée par l'organisation. Vous pourrez la modifier tant qu'elle n'est pas validée.</p>
+  </div>
+</div>
 
-<div class="card">
-    <div class="card-body">
-        <form method="post">
-            {% csrf_token %}
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label for="nom" class="form-label">Nom</label>
-                    <input type="text" class="form-control" id="nom" name="nom" required>
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label for="prenom" class="form-label">Prénom</label>
-                    <input type="text" class="form-control" id="prenom" name="prenom" required>
-                </div>
+<div class="row g-4">
+  <div class="col-xl-8">
+    <form method="post" class="card" novalidate>
+      {% csrf_token %}
+      <div class="card-body p-4">
+        <div class="form-section-title">Identité</div>
+        <div class="row g-3">
+          {% include 'students/_champ.html' with nom='nom' label='Nom' type='text' auto='family-name' %}
+          {% include 'students/_champ.html' with nom='prenom' label='Prénom(s)' type='text' auto='given-name' %}
+          {% include 'students/_champ.html' with nom='date_naissance' label='Date de naissance' type='date' auto='bday' %}
+          {% include 'students/_champ.html' with nom='lieu_naissance' label='Lieu de naissance' type='text' auto='off' %}
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Scolarité</div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="classe" class="form-label">Classe</label>
+              <select class="form-select {% if erreurs.classe %}is-invalid{% endif %}" id="classe" name="classe" required>
+                <option value="">Choisir…</option>
+                <option value="Première" {% if valeurs.classe == 'Première' %}selected{% endif %} {% if not places_premiere %}disabled{% endif %}>Première{% if not places_premiere %} — complet{% endif %}</option>
+                <option value="Terminale" {% if valeurs.classe == 'Terminale' %}selected{% endif %} {% if not places_terminale %}disabled{% endif %}>Terminale{% if not places_terminale %} — complet{% endif %}</option>
+              </select>
+              {% for m in erreurs.classe %}<div class="invalid-feedback">{{ m }}</div>{% endfor %}
             </div>
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label for="date_naissance" class="form-label">Date de naissance</label>
-                    <input type="date" class="form-control" id="date_naissance" name="date_naissance" required>
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label for="lieu_naissance" class="form-label">Lieu de naissance</label>
-                    <input type="text" class="form-control" id="lieu_naissance" name="lieu_naissance" required>
-                </div>
+            <div class="col-md-6">
+              <label for="serie" class="form-label">Série</label>
+              <select class="form-select {% if erreurs.serie %}is-invalid{% endif %}" id="serie" name="serie" required>
+                <option value="">Choisir…</option>
+                <option value="S1" {% if valeurs.serie == 'S1' %}selected{% endif %}>S1</option>
+                <option value="S2" {% if valeurs.serie == 'S2' %}selected{% endif %}>S2</option>
+              </select>
+              {% for m in erreurs.serie %}<div class="invalid-feedback">{{ m }}</div>{% endfor %}
             </div>
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label for="classe" class="form-label">Classe</label>
-                    <select class="form-select" id="classe" name="classe" required>
-                        <option value="">Choisir...</option>
-                        <option value="Première">Première</option>
-                        <option value="Terminale">Terminale</option>
-                    </select>
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label for="serie" class="form-label">Série</label>
-                    <select class="form-select" id="serie" name="serie" required>
-                        <option value="">Choisir...</option>
-                        <option value="S1">S1</option>
-                        <option value="S2">S2</option>
-                    </select>
-                </div>
-            </div>
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label for="telephone" class="form-label">Téléphone</label>
-                    <input type="tel" class="form-control" id="telephone" name="telephone" required>
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label for="email" class="form-label">Email</label>
-                    <input type="email" class="form-control" id="email" name="email" required>
-                </div>
-            </div>
-            <button type="submit" class="btn btn-primary">Inscrire</button>
-            <a href="{% url 'schools:dashboard' %}" class="btn btn-secondary">Annuler</a>
-        </form>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Contact</div>
+          <div class="row g-3">
+            {% include 'students/_champ.html' with nom='telephone' label='Téléphone' type='tel' auto='tel' %}
+            {% include 'students/_champ.html' with nom='email' label='E-mail' type='email' auto='email' %}
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Données personnelles</div>
+          <p class="small text-muted">Ces informations servent uniquement à l'organisation du concours (convocation, correction anonyme, classement, publication des lauréats). Elles sont accessibles à l'équipe d'organisation et à votre lycée, jamais aux correcteurs, et sont anonymisées {{ duree_conservation }} ans après l'édition. <a href="{% url 'publications:confidentialite' %}" target="_blank">En savoir plus</a>.</p>
+          <div class="form-check">
+            <input class="form-check-input {% if erreurs.consentement %}is-invalid{% endif %}" type="checkbox" id="consentement" name="consentement" value="1" {% if valeurs.consentement %}checked{% endif %} required>
+            <label class="form-check-label small" for="consentement">Je certifie que l'élève et ses représentants légaux ont été informés de cette inscription et du traitement de ses données personnelles.</label>
+            {% for m in erreurs.consentement %}<div class="invalid-feedback">{{ m }}</div>{% endfor %}
+          </div>
+        </div>
+      </div>
+      <div class="card-footer bg-white d-flex justify-content-end gap-2 py-3">
+        <a href="{% url 'schools:dashboard' %}" class="btn btn-ghost">Annuler</a>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-person-plus"></i> Inscrire l'élève</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="card">
+      <div class="card-body">
+        <h2 class="h5 mb-3">Places disponibles</h2>
+        <div class="d-flex justify-content-between mb-1 small"><span>Première</span><strong>{{ places_premiere }} / {{ quota }}</strong></div>
+        <div class="progress mb-3" style="height:8px"><div class="progress-bar" style="width:{% if quota %}{% widthratio places_premiere quota 100 %}{% else %}0{% endif %}%"></div></div>
+        <div class="d-flex justify-content-between mb-1 small"><span>Terminale</span><strong>{{ places_terminale }} / {{ quota }}</strong></div>
+        <div class="progress mb-3" style="height:8px"><div class="progress-bar" style="width:{% if quota %}{% widthratio places_terminale quota 100 %}{% else %}0{% endif %}%;background:var(--accent-500)"></div></div>
+        <p class="small text-muted mb-0"><i class="bi bi-info-circle"></i> Pour l'édition {{ annee.annee }}, chaque lycée peut présenter au maximum {{ quota }} élèves par niveau. Un code candidat (OLYM-…) est attribué automatiquement.</p>
+      </div>
     </div>
+  </div>
 </div>
 {% endblock %}

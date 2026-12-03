@@ -1,25 +1,40 @@
 {% extends 'base.html' %}
 {% block title %}Modifier la note{% endblock %}
 {% block content %}
-<h1 class="mb-4"><i class="bi bi-pencil"></i> Modifier la note</h1>
-<div class="card">
-    <div class="card-body">
-        <p><strong>Code Élève:</strong> <code>{{ note.eleve.code_eleve }}</code></p>
-        <p><strong>Classe:</strong> {{ note.classe }} | <strong>Série:</strong> {{ note.eleve.serie }}</p>
-        <hr>
-        <form method="post">
-            {% csrf_token %}
-            <div class="mb-3">
-                <label for="note" class="form-label">Note (sur 20)</label>
-                <input type="number" class="form-control" id="note" name="note" value="{{ note.note }}" min="0" max="20" step="0.01" required>
-            </div>
-            <div class="mb-3">
-                <label for="commentaire" class="form-label">Commentaire</label>
-                <textarea class="form-control" id="commentaire" name="commentaire" rows="3">{{ note.commentaire }}</textarea>
-            </div>
-            <button type="submit" class="btn btn-primary">Enregistrer</button>
-            <a href="{% url 'grading:dashboard' %}" class="btn btn-secondary">Annuler</a>
-        </form>
-    </div>
+<div class="page-header">
+  <div>
+    <nav aria-label="Fil d'Ariane"><ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'grading:dashboard' %}">Correction</a></li>
+      <li class="breadcrumb-item active">Modifier la note</li>
+    </ol></nav>
+    <h1>Modifier la note</h1>
+  </div>
 </div>
+
+<div class="row"><div class="col-xl-7">
+  <div class="card"><div class="card-body p-4">
+    <div class="d-flex gap-3 align-items-center mb-4 p-3 rounded-3" style="background:var(--brand-50)">
+      <span class="kpi-icon"><i class="bi bi-file-earmark-text"></i></span>
+      <div><div class="code fs-6">{{ note.eleve.code_eleve }}</div><div class="small text-muted mt-1">{{ note.classe }} {{ note.eleve.serie }} · note actuelle <strong>{{ note.note|floatformat:2 }}/20</strong>{% if note.rang_niveau %} · {{ note.rang_niveau }}<sup>e</sup>{% endif %}</div></div>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      <div class="mb-3">
+        <label for="note" class="form-label">Note sur 20</label>
+        <div class="input-group" style="max-width:220px">
+          <input type="number" class="form-control" id="note" name="note" value="{{ note.note|stringformat:'s' }}" min="0" max="20" step="0.01" inputmode="decimal" required>
+          <span class="input-group-text">/ 20</span>
+        </div>
+      </div>
+      <div class="mb-4">
+        <label for="commentaire" class="form-label">Appréciation</label>
+        <textarea class="form-control" id="commentaire" name="commentaire" rows="3">{{ note.commentaire }}</textarea>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Enregistrer</button>
+        <a href="{% url 'grading:dashboard' %}" class="btn btn-ghost">Annuler</a>
+      </div>
+    </form>
+  </div></div>
+</div></div>
 {% endblock %}

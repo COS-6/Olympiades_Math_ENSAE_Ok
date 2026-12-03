@@ -8,6 +8,8 @@ from grading.models import Note, Annee
 from datetime import datetime
 from django.contrib import messages
 
+from accounts.roles import est_correcteur, est_organisation, espace_accueil, peut_valider
+
 
 def get_annee_active():
     """Récupère l'année active ou l'année courante par défaut"""
@@ -20,34 +22,33 @@ def get_annee_active():
 
 @login_required
 def home(request):
-    """Page d'accueil du dashboard"""
-    annee_active = get_annee_active()
-    
-    context = {
-        'user': request.user,
-        'current_year': annee_active,
-    }
-
-    # Si l'utilisateur est staff, afficher les statistiques globales
-    if request.user.is_staff:
-        context.update({
-            'total_schools': Ecole.objects.filter(statut='actif', annee_participation=annee_active).count(),
-            'total_students': Eleve.objects.filter(annee_participation=annee_active).count(),
-            'pending_students': Eleve.objects.filter(statut_validation='en_attente', annee_participation=annee_active).count(),
-            'validated_students': Eleve.objects.filter(statut_validation='valide', annee_participation=annee_active).count(),
-        })
-
-    return render(request, 'dashboard/home.html', context)
+    """Point d'entrée après connexion : chaque rôle est envoyé vers son espace."""
+    destination = espace_accueil(request.user)
+    if destination != 'dashboard:home':
+        return redirect(destination)
+    # Compte sans rôle (ex. ancien compte) : page d'information.
+    return render(request, 'dashboard/home.html', {'current_year': get_annee_active()})
 
 
 @login_required
 def stats_dashboard(request):
-    """Dashboard avec statistiques détaillées"""
+    """Statistiques et classements.
+
+    Organisation et validateurs voient les noms ; les correcteurs ne voient
+    que les codes des copies (correction anonyme).
+    """
+    if not (peut_valider(request.user) or est_correcteur(request.user)):
+        messages.error(request, "Vous n'avez pas accès aux statistiques.")
+        return redirect('dashboard:home')
+
     annee_active = get_annee_active()
-    year = int(request.GET.get('year', annee_active))
+    try:
+        year = int(request.GET.get('year', annee_active))
+    except ValueError:
+        year = annee_active
 
     # Statistiques générales
-    total_lycees = Ecole.objects.filter(annee_participation=year, statut='actif').count()
+    total_lycees = Ecole.objects.filter(participations__annee=year, statut='actif').count()
     total_candidats = Eleve.objects.filter(annee_participation=year).count()
 
     # Répartition par niveau
@@ -85,7 +86,7 @@ def stats_dashboard(request):
     meilleur_eleve = Note.objects.filter(annee=year).select_related('eleve').order_by('-note').first()
 
     # Répartition par région
-    regions = Ecole.objects.filter(annee_participation=year).values('region').annotate(
+    regions = Ecole.objects.filter(participations__annee=year).values('region').annotate(
         count=Count('id')
     ).order_by('-count')
 
@@ -123,6 +124,8 @@ def stats_dashboard(request):
         'terminale_pourcentage': terminale_pourcentage,
         's1_pourcentage': s1_pourcentage,
         's2_pourcentage': s2_pourcentage,
+        'anonyme': not peut_valider(request.user),
+        'peut_exporter': est_organisation(request.user),
     }
 
     return render(request, 'dashboard/stats.html', context)
@@ -131,7 +134,7 @@ def stats_dashboard(request):
 @login_required
 def export_pdf(request):
     """Exporte les statistiques en PDF"""
-    if not request.user.is_staff:
+    if not est_organisation(request.user):
         messages.error(request, "Vous n'avez pas la permission d'exporter des rapports.")
         return redirect('dashboard:home')
 
@@ -159,7 +162,7 @@ def export_pdf(request):
         y = 730
 
         stats = {
-            'Lycées participants': Ecole.objects.filter(statut='actif', annee_participation=year).count(),
+            'Lycées participants': Ecole.objects.filter(statut='actif', participations__annee=year).count(),
             'Candidats inscrits': Eleve.objects.filter(annee_participation=year).count(),
             'Candidats validés': Eleve.objects.filter(annee_participation=year, statut_validation='valide').count(),
             'Élèves Première': Eleve.objects.filter(annee_participation=year, classe='Première').count(),
@@ -197,7 +200,7 @@ def export_pdf(request):
 @login_required
 def export_excel(request):
     """Exporte les données en Excel"""
-    if not request.user.is_staff:
+    if not est_organisation(request.user):
         messages.error(request, "Vous n'avez pas la permission d'exporter des rapports.")
         return redirect('dashboard:home')
 
@@ -223,10 +226,9 @@ def export_excel(request):
 
     # Données des élèves
     eleves = Eleve.objects.filter(annee_participation=year).select_related('ecole')
+    notes = dict(Note.objects.filter(annee=year).values_list('eleve_id', 'note'))
     for eleve in eleves:
-        # Récupérer la note si elle existe
-        note = Note.objects.filter(eleve=eleve, annee=year).first()
-        note_value = note.note if note else ""
+        note_value = notes.get(eleve.pk, "")
         
         ws.append([
             eleve.code_eleve,

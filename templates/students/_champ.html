@@ -1,0 +1,6 @@
+<div class="col-md-6">
+  <label for="{{ nom }}" class="form-label">{{ label }}</label>
+  <input type="{{ type }}" class="form-control {% for k, v in erreurs.items %}{% if k == nom %}is-invalid{% endif %}{% endfor %}" id="{{ nom }}" name="{{ nom }}"
+         value="{% for k, v in valeurs.items %}{% if k == nom %}{{ v }}{% endif %}{% endfor %}" autocomplete="{{ auto }}" required>
+  {% for k, msgs in erreurs.items %}{% if k == nom %}{% for m in msgs %}<div class="invalid-feedback">{{ m }}</div>{% endfor %}{% endif %}{% endfor %}
+</div>

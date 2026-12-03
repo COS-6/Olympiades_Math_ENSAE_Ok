@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}Tableau de bord{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Bonjour {{ user.first_name|default:user.username }}</h1>
+    <p class="lead-sm">Vue d'ensemble de l'édition {{ annee }} des Olympiades.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{% url 'administration:publication_create' %}" class="btn btn-ghost"><i class="bi bi-megaphone"></i> Publier</a>
+    <a href="{% url 'administration:ecole_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Ajouter un lycée</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <a href="{% url 'administration:ecoles' %}" class="kpi">
+      <span class="kpi-icon"><i class="bi bi-buildings"></i></span>
+      <div><p class="kpi-label">Lycées actifs</p><div class="kpi-value">{{ nb_lycees }}</div>
+        <p class="kpi-hint">{% if lycees_sans_eleve %}{{ lycees_sans_eleve }} sans candidat{% else %}tous ont inscrit des élèves{% endif %}</p></div>
+    </a>
+  </div>
+  <div class="col-6 col-xl-3">
+    <a href="{% url 'administration:eleves' %}" class="kpi">
+      <span class="kpi-icon ok"><i class="bi bi-people"></i></span>
+      <div><p class="kpi-label">Candidats inscrits</p><div class="kpi-value">{{ nb_candidats }}</div>
+        <p class="kpi-hint">{{ nb_premiere }} en Première · {{ nb_terminale }} en Terminale</p></div>
+    </a>
+  </div>
+  <div class="col-6 col-xl-3">
+    <a href="{% url 'administration:eleves' %}?statut=en_attente" class="kpi">
+      <span class="kpi-icon warn"><i class="bi bi-hourglass-split"></i></span>
+      <div><p class="kpi-label">À valider</p><div class="kpi-value">{{ nb_en_attente }}</div>
+        <p class="kpi-hint">{{ nb_valides }} validés · {{ nb_rejetes }} rejetés</p></div>
+    </a>
+  </div>
+  <div class="col-6 col-xl-3">
+    <a href="{% url 'grading:dashboard' %}" class="kpi">
+      <span class="kpi-icon accent"><i class="bi bi-journal-check"></i></span>
+      <div class="flex-grow-1"><p class="kpi-label">Correction</p><div class="kpi-value">{{ progression_correction }}<small>%</small></div>
+        <p class="kpi-hint">{{ notes_saisies }} note{{ notes_saisies|pluralize }} / {{ nb_valides }} copie{{ nb_valides|pluralize }}</p>
+        <div class="progress"><div class="progress-bar" style="width: {{ progression_correction }}%; background: var(--accent-500)"></div></div></div>
+    </a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-8">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h2>Candidatures en attente</h2>
+        <a href="{% url 'administration:eleves' %}?statut=en_attente" class="small fw-semibold">Tout voir <i class="bi bi-arrow-right"></i></a>
+      </div>
+      {% if a_valider %}
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead><tr><th>Candidat</th><th>Lycée</th><th>Niveau</th><th>Inscrit le</th><th class="text-end">Décision</th></tr></thead>
+          <tbody>
+          {% for e in a_valider %}
+            <tr>
+              <td><div class="d-flex align-items-center gap-2"><span class="avatar">{{ e.nom_complet|initiales }}</span>
+                <div><a href="{% url 'students:detail' e.pk %}" class="fw-semibold text-body">{{ e.nom_complet }}</a><div class="small text-muted">{{ e.code_eleve }}</div></div></div></td>
+              <td class="small">{{ e.ecole.nom }}</td>
+              <td><span class="badge badge-soft">{{ e.classe }} {{ e.serie }}</span></td>
+              <td class="small text-muted">{{ e.date_inscription|date:"d/m/Y" }}</td>
+              <td class="text-end text-nowrap">
+                <form method="post" action="{% url 'administration:eleves_action' %}" class="d-inline">{% csrf_token %}
+                  <input type="hidden" name="ids" value="{{ e.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <button name="action" value="valider" class="btn btn-sm btn-outline-success" title="Valider"><i class="bi bi-check-lg"></i></button>
+                  <button name="action" value="rejeter" class="btn btn-sm btn-outline-danger" title="Rejeter"><i class="bi bi-x-lg"></i></button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state"><i class="bi bi-check2-circle"></i><h3>Aucune candidature en attente</h3><p class="mb-0">Toutes les candidatures ont été traitées.</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="card mb-4">
+      <div class="card-header"><h2>À faire</h2></div>
+      <div class="card-body pt-2">
+        <ul class="list-clean d-grid gap-3">
+          <li class="d-flex gap-2 align-items-start"><i class="bi {% if nb_en_attente %}bi-circle text-warning{% else %}bi-check-circle-fill text-success{% endif %} mt-1"></i>
+            <div>{% if nb_en_attente %}<a href="{% url 'administration:eleves' %}?statut=en_attente">Valider {{ nb_en_attente }} candidature{{ nb_en_attente|pluralize }}</a>{% else %}Candidatures traitées{% endif %}</div></li>
+          <li class="d-flex gap-2 align-items-start"><i class="bi {% if nb_non_assignes %}bi-circle text-warning{% else %}bi-check-circle-fill text-success{% endif %} mt-1"></i>
+            <div>{% if nb_non_assignes %}<a href="{% url 'grading:assignations_dashboard' %}">Assigner {{ nb_non_assignes }} copie{{ nb_non_assignes|pluralize }} à un correcteur</a>{% else %}Copies validées toutes assignées{% endif %}</div></li>
+          <li class="d-flex gap-2 align-items-start"><i class="bi {% if progression_correction < 100 %}bi-circle text-warning{% else %}bi-check-circle-fill text-success{% endif %} mt-1"></i>
+            <div>{% if progression_correction < 100 %}Correction en cours ({{ progression_correction }} %){% else %}Correction terminée{% endif %}</div></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center"><h2>Correcteurs</h2>
+        <a href="{% url 'administration:correcteurs' %}" class="small fw-semibold">Gérer</a></div>
+      <div class="card-body pt-2">
+        {% for c in correcteurs|slice:":6" %}
+        <div class="d-flex align-items-center gap-2 py-2 {% if not forloop.last %}border-bottom{% endif %}">
+          <span class="avatar">{{ c.nom_complet|initiales }}</span>
+          <div class="flex-grow-1 min-w-0">
+            <div class="d-flex justify-content-between small"><strong class="text-truncate">{{ c.nom_complet }}</strong><span class="text-muted">{{ c.nb_notes }}/{{ c.nb_assignes }}</span></div>
+            <div class="progress mt-1" style="height:5px"><div class="progress-bar" style="width:{% if c.nb_assignes %}{% widthratio c.nb_notes c.nb_assignes 100 %}{% else %}0{% endif %}%"></div></div>
+          </div>
+        </div>
+        {% empty %}
+        <p class="text-muted small mb-0">Aucun correcteur. <a href="{% url 'administration:correcteur_create' %}">En ajouter un</a>.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center"><h2>Dernières publications</h2>
+        <a href="{% url 'administration:publications' %}" class="small fw-semibold">Toutes les publications</a></div>
+      {% if publications %}
+      <div class="table-responsive"><table class="table">
+        <tbody>
+        {% for p in publications %}
+          <tr>
+            <td><span class="cat cat-{{ p.categorie }}">{{ p.get_categorie_display }}</span></td>
+            <td class="fw-semibold">{% if p.epingle %}<i class="bi bi-pin-angle-fill pin"></i> {% endif %}{{ p.titre }}</td>
+            <td>{% if p.est_visible %}<span class="badge bg-success">En ligne</span>{% elif p.est_programmee %}<span class="badge bg-info">Programmée</span>{% else %}<span class="badge bg-secondary">Brouillon</span>{% endif %}</td>
+            <td class="small text-muted">{{ p.date_publication|date:"d/m/Y" }}</td>
+            <td class="text-end"><a href="{% url 'administration:publication_edit' p.pk %}" class="btn btn-sm btn-ghost">Modifier</a></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      {% else %}
+      <div class="empty-state"><i class="bi bi-megaphone"></i><h3>Rien n'est encore publié</h3><a href="{% url 'administration:publication_create' %}" class="btn btn-primary btn-sm mt-2"><i class="bi bi-plus-lg"></i> Rédiger l'avis de concours</a></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends 'public/base_public.html' %}
+{% block title %}Données personnelles{% endblock %}
+
+{% block content %}
+<section class="section pt-4">
+  <div class="container" style="max-width: 880px">
+    <nav aria-label="Fil d'Ariane"><ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'publications:home' %}">Accueil</a></li>
+      <li class="breadcrumb-item active">Données personnelles</li>
+    </ol></nav>
+    <article class="article">
+      <h1>Protection des données personnelles</h1>
+      <p class="lead text-muted">Comment les informations des candidats et des établissements sont utilisées et protégées.</p>
+      <hr class="my-4">
+
+      <h2>Responsable du traitement</h2>
+      <p>L'ENSAE, organisatrice des Olympiades de Mathématiques, est responsable du traitement des données collectées sur cette plateforme, conformément à la loi sénégalaise n° 2008-12 du 25 janvier 2008 sur la protection des données à caractère personnel.</p>
+
+      <h2>Données collectées</h2>
+      <ul>
+        <li><strong>Candidats</strong> (saisis par leur lycée) : nom, prénom, date et lieu de naissance, classe, série, téléphone et adresse e-mail.</li>
+        <li><strong>Établissements</strong> : nom, localisation, adresse e-mail et téléphone de contact.</li>
+        <li><strong>Correction</strong> : notes et classements.</li>
+      </ul>
+
+      <h2>Finalités</h2>
+      <p>Ces données servent uniquement à l'organisation du concours : examen des candidatures, convocation, correction, établissement du classement et publication des résultats. Elles ne sont ni vendues ni cédées.</p>
+
+      <h2>Qui y a accès ?</h2>
+      <ul>
+        <li>L'équipe d'organisation et les validateurs des candidatures ;</li>
+        <li>le lycée, pour ses propres élèves uniquement ;</li>
+        <li>les correcteurs voient seulement le code anonyme de chaque copie, jamais le nom de l'élève ni son lycée.</li>
+      </ul>
+
+      <h2>Durée de conservation</h2>
+      <p>Les données nominatives des candidats sont conservées {{ duree_conservation }} ans après l'édition concernée, puis anonymisées : seuls subsistent le code candidat, le niveau, le lycée et la note, à des fins statistiques.</p>
+
+      <h2>Publication des résultats</h2>
+      <p>Les noms des lauréats et de leur établissement peuvent être publiés sur ce site à l'issue de chaque édition.</p>
+
+      <h2>Vos droits</h2>
+      <p>Les candidats et leurs représentants légaux disposent d'un droit d'accès, de rectification, d'opposition et de suppression. Pour l'exercer, adressez-vous au lycée qui a effectué l'inscription ou à l'organisation du concours.</p>
+
+      <h2>Sécurité</h2>
+      <p>Le site est accessible uniquement en connexion chiffrée (HTTPS). Les mots de passe sont stockés sous forme chiffrée et les tentatives de connexion répétées sont bloquées.</p>
+    </article>
+  </div>
+</section>
+{% endblock %}

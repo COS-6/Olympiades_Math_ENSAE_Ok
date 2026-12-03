@@ -1,56 +1,111 @@
 {% extends 'base.html' %}
-{% block title %}Gestion des notes{% endblock %}
+{% load ui %}
+{% block title %}Correction{% endblock %}
+
 {% block content %}
-<h1 class="mb-4"><i class="bi bi-clipboard-data"></i> Gestion des notes</h1>
-<pre>
-Correcteur : {{ user }}
-nombre de notes attribuées : {{ total_notes }}
-</pre>
-<div class="mb-3">
-    <a href="{% url 'grading:add_note' %}" class="btn btn-primary">
-        <i class="bi bi-plus-circle"></i> Ajouter une note
-    </a>
+{% if mode == 'correcteur' %}
+<div class="page-header">
+  <div>
+    <h1>Mes copies</h1>
+    <p class="lead-sm">Édition {{ annee }} · les copies sont anonymes et identifiées par leur code.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{% url 'grading:add_note' %}" class="btn btn-primary"><i class="bi bi-pencil-square"></i> Saisir une note</a>
+  </div>
 </div>
-<div class="card">
-    <div class="card-header">
-        <h5>Notes saisies ({{ total_notes }})</h5>
-    </div>
-    <div class="card-body">
-        <div class="table-responsive">
-            <table class="table table-striped">
-                <thead>
-                    <tr>
-                        <th>Code Élève</th>
-                        <th>Note</th>
-                        <th>Rang</th>
-                        <th>Classe</th>
-                        <th>Série</th>
-                        <th>Date</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for note in notes %}
-                    <tr>
-                        <td><code>{{ note.eleve.code_eleve }}</code></td>
-                        <td><strong>{{ note.note }}/20</strong></td>
-                        <td>{{ note.rang_niveau|default:"N/A" }}</td>
-                        <td>{{ note.classe }}</td>
-                        <td>{{ note.eleve.serie }}</td>
-                        <td>{{ note.date_saisie|date:"d/m/Y H:i" }}</td>
-                        <td>
-                            <a href="{% url 'grading:edit_note' note.pk %}" class="btn btn-sm btn-warning">Modifier</a>
-                            <a href="{% url 'grading:delete_note' note.pk %}" class="btn btn-sm btn-danger">Supprimer</a>
-                        </td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="7" class="text-center">Aucune note</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3"><div class="kpi"><span class="kpi-icon"><i class="bi bi-files"></i></span>
+    <div><p class="kpi-label">Copies assignées</p><div class="kpi-value">{{ total }}</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="kpi"><span class="kpi-icon ok"><i class="bi bi-check2-all"></i></span>
+    <div><p class="kpi-label">Corrigées</p><div class="kpi-value">{{ corrigees }}</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="kpi"><span class="kpi-icon warn"><i class="bi bi-hourglass-split"></i></span>
+    <div><p class="kpi-label">Restantes</p><div class="kpi-value">{{ restantes }}</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="kpi"><span class="kpi-icon accent"><i class="bi bi-graph-up"></i></span>
+    <div class="flex-grow-1"><p class="kpi-label">Avancement</p><div class="kpi-value">{{ progression }}<small>%</small></div>
+      <div class="progress"><div class="progress-bar" style="width:{{ progression }}%;background:var(--accent-500)"></div></div></div></div></div>
 </div>
+
+<div class="table-card">
+  {% if copies %}
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Copie</th><th>Niveau</th><th>Note</th><th>Rang</th><th>Saisie le</th><th class="text-end">Action</th></tr></thead>
+    <tbody>
+    {% for eleve, note in copies %}
+      <tr>
+        <td><span class="code">{{ eleve.code_eleve }}</span></td>
+        <td><span class="badge badge-soft">{{ eleve.classe }} {{ eleve.serie }}</span></td>
+        <td>{% if note %}<strong class="fs-6">{{ note.note|floatformat:2 }}</strong><span class="text-muted">/20</span>{% else %}<span class="badge bg-warning">À corriger</span>{% endif %}</td>
+        <td>{% if note.rang_niveau %}{{ note.rang_niveau }}<sup>e</sup>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+        <td class="small text-muted">{% if note %}{{ note.date_saisie|date:"d/m/Y H:i" }}{% endif %}</td>
+        <td class="text-end text-nowrap">
+          {% if note %}
+            <a href="{% url 'grading:edit_note' note.pk %}" class="btn btn-sm btn-ghost"><i class="bi bi-pencil"></i> Modifier</a>
+            <a href="{% url 'grading:delete_note' note.pk %}" class="btn btn-sm btn-outline-danger" title="Supprimer"><i class="bi bi-trash"></i></a>
+          {% else %}
+            <a href="{% url 'grading:add_note' %}?eleve={{ eleve.pk }}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> Noter</a>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="empty-state"><i class="bi bi-inbox"></i><h3>Aucune copie assignée</h3><p class="mb-0">L'administration ne vous a pas encore attribué de copies pour cette édition.</p></div>
+  {% endif %}
+</div>
+
+{% else %}
+<div class="page-header">
+  <div>
+    <h1>Notes de l'édition {{ annee }}</h1>
+    <p class="lead-sm">Toutes les notes saisies par les correcteurs, classées par niveau et par rang.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{% url 'dashboard:stats' %}" class="btn btn-ghost"><i class="bi bi-trophy"></i> Classements</a>
+    <a href="{% url 'grading:assignations_dashboard' %}" class="btn btn-primary"><i class="bi bi-diagram-3"></i> Assignations</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3"><div class="kpi"><span class="kpi-icon accent"><i class="bi bi-journal-check"></i></span>
+    <div class="flex-grow-1"><p class="kpi-label">Copies notées</p><div class="kpi-value">{{ stats.n }}<small> / {{ nb_valides }}</small></div>
+      <div class="progress"><div class="progress-bar" style="width:{{ progression }}%;background:var(--accent-500)"></div></div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="kpi"><span class="kpi-icon"><i class="bi bi-calculator"></i></span>
+    <div><p class="kpi-label">Moyenne générale</p><div class="kpi-value">{{ stats.m|floatformat:2|default:"—" }}<small>/20</small></div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="kpi"><span class="kpi-icon ok"><i class="bi bi-arrow-up-right"></i></span>
+    <div><p class="kpi-label">Meilleure note</p><div class="kpi-value">{{ stats.mx|floatformat:2|default:"—" }}</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="kpi"><span class="kpi-icon bad"><i class="bi bi-arrow-down-right"></i></span>
+    <div><p class="kpi-label">Note la plus basse</p><div class="kpi-value">{{ stats.mn|floatformat:2|default:"—" }}</div></div></div></div>
+</div>
+
+<div class="chip-filter mb-3">
+  <a href="{% url 'grading:dashboard' %}" class="{% if not classe %}active{% endif %}">Tous niveaux</a>
+  <a href="?classe=Première" class="{% if classe == 'Première' %}active{% endif %}">Première</a>
+  <a href="?classe=Terminale" class="{% if classe == 'Terminale' %}active{% endif %}">Terminale</a>
+</div>
+
+<div class="table-card">
+  {% if notes %}
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Rang</th><th>Candidat</th><th>Lycée</th><th>Niveau</th><th>Note</th><th>Correcteur</th><th class="text-end"></th></tr></thead>
+    <tbody>
+    {% for n in notes %}
+      <tr>
+        <td>{% if n.rang_niveau and n.rang_niveau <= 3 %}<span class="badge badge-accent fs-6">{{ n.rang_niveau }}</span>{% else %}{{ n.rang_niveau|default:"—" }}{% endif %}</td>
+        <td><div class="fw-semibold">{{ n.eleve.nom|upper }} {{ n.eleve.prenom }}</div><div class="small text-muted">{{ n.eleve.code_eleve }}</div></td>
+        <td class="small">{{ n.eleve.ecole.nom|truncatechars:34 }}</td>
+        <td><span class="badge badge-soft">{{ n.classe }} {{ n.eleve.serie }}</span></td>
+        <td><strong class="fs-6">{{ n.note|floatformat:2 }}</strong><span class="text-muted">/20</span></td>
+        <td class="small">{{ n.correcteur.nom_complet }}</td>
+        <td class="text-end"><a href="{% url 'grading:edit_note' n.pk %}" class="btn btn-sm btn-ghost"><i class="bi bi-pencil"></i></a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="empty-state"><i class="bi bi-journal"></i><h3>Aucune note saisie</h3><p class="mb-0">Les notes apparaîtront ici au fil de la correction.</p></div>
+  {% endif %}
+</div>
+{% endif %}
 {% endblock %}

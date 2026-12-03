@@ -1,0 +1,67 @@
+{% extends 'public/base_public.html' %}
+{% block title %}{{ publication.titre }}{% endblock %}
+{% block meta_description %}{{ publication.resume }}{% endblock %}
+
+{% block content %}
+<section class="section pt-4">
+  <div class="container" style="max-width: 880px">
+    <nav aria-label="Fil d'Ariane"><ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'publications:home' %}">Accueil</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'publications:liste' %}">Actualités</a></li>
+      <li class="breadcrumb-item active">{{ publication.get_categorie_display }}</li>
+    </ol></nav>
+
+    {% if not publication.est_visible %}
+    <div class="alert alert-warning"><i class="bi bi-eye-slash"></i><div>Aperçu réservé à l'administration : cette publication {% if publication.est_programmee %}est programmée pour le {{ publication.date_publication|date:"j F Y à H:i" }}{% else %}est un brouillon{% endif %} et n'est pas visible du public.</div></div>
+    {% endif %}
+
+    <article class="article">
+      <div class="post-meta mb-3">
+        <span class="cat cat-{{ publication.categorie }}">{{ publication.get_categorie_display }}</span>
+        <span><i class="bi bi-calendar3"></i> {{ publication.date_publication|date:"j F Y" }}</span>
+      </div>
+      <h1>{{ publication.titre }}</h1>
+      <p class="lead text-muted mb-0">{{ publication.resume }}</p>
+
+      {% if publication.date_limite %}
+      <div class="mt-3"><span class="deadline" {% if not publication.inscriptions_ouvertes %}style="background:#eef1f6;color:var(--muted)"{% endif %}><i class="bi bi-alarm"></i> Date limite : {{ publication.date_limite|date:"l j F Y" }}{% if not publication.inscriptions_ouvertes %} (dépassée){% endif %}</span></div>
+      {% endif %}
+
+      {% if publication.image %}<figure class="article-cover"><img src="{{ publication.image.url }}" alt=""></figure>{% else %}<hr class="my-4">{% endif %}
+
+      <div class="content">{{ publication.contenu|linebreaks }}</div>
+
+      {% if publication.piece_jointe %}
+      <div class="attachment mt-4">
+        <i class="bi {% if publication.extension_piece_jointe == 'PDF' %}bi-file-earmark-pdf-fill{% else %}bi-file-earmark-text-fill{% endif %}"></i>
+        <div class="flex-grow-1"><strong>Document joint</strong><div class="text-muted small">Fichier {{ publication.extension_piece_jointe }}</div></div>
+        <a href="{{ publication.piece_jointe.url }}" class="btn btn-primary btn-sm" target="_blank" rel="noopener"><i class="bi bi-download"></i> Télécharger</a>
+      </div>
+      {% endif %}
+
+      {% if publication.categorie == 'avis_concours' and publication.inscriptions_ouvertes %}
+      <div class="cta-band mt-4 p-4">
+        <h2 class="h4">Inscrivez vos élèves</h2>
+        <p>Les inscriptions se font par l'établissement, depuis l'espace lycée.</p>
+        <a href="{% url 'accounts:school_login' %}" class="btn btn-accent"><i class="bi bi-box-arrow-in-right"></i> Accéder à l'espace lycée</a>
+      </div>
+      {% endif %}
+    </article>
+
+    {% if nav_role == 'admin' %}
+    <div class="mt-3 text-end"><a href="{% url 'administration:publication_edit' publication.pk %}" class="btn btn-ghost btn-sm"><i class="bi bi-pencil"></i> Modifier cette publication</a></div>
+    {% endif %}
+  </div>
+</section>
+
+{% if autres %}
+<section class="pb-5">
+  <div class="container">
+    <h2 class="section-title h4 mb-4">À lire aussi</h2>
+    <div class="row g-4">
+      {% for p in autres %}<div class="col-md-4">{% include 'public/_post_card.html' %}</div>{% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}Candidats{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Candidats</h1>
+    <p class="lead-sm">Validez les candidatures présentées par les lycées{% if annee %} pour l'édition {{ annee }}{% endif %}.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{% url 'dashboard:export_excel' %}?year={{ annee }}" class="btn btn-ghost"><i class="bi bi-file-earmark-excel"></i> Exporter</a>
+  </div>
+</div>
+
+<div class="chip-filter mb-3">
+  <a href="{% querystring statut='' page='' %}" class="{% if not statut %}active{% endif %}">Tous · {{ nb_tous }}</a>
+  <a href="{% querystring statut='en_attente' page='' %}" class="{% if statut == 'en_attente' %}active{% endif %}">En attente · {{ compteurs.en_attente|default:0 }}</a>
+  <a href="{% querystring statut='valide' page='' %}" class="{% if statut == 'valide' %}active{% endif %}">Validés · {{ compteurs.valide|default:0 }}</a>
+  <a href="{% querystring statut='rejete' page='' %}" class="{% if statut == 'rejete' %}active{% endif %}">Rejetés · {{ compteurs.rejete|default:0 }}</a>
+</div>
+
+<form class="filter-bar row g-2 align-items-center" method="get">
+  <input type="hidden" name="statut" value="{{ statut }}">
+  <div class="col-lg-4"><div class="input-icon"><i class="bi bi-search"></i>
+    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Nom, code OLYM-…, e-mail, lycée"></div></div>
+  <div class="col-6 col-lg-2"><select name="ecole" class="form-select">
+    <option value="">Tous les lycées</option>
+    {% for ec in ecoles %}<option value="{{ ec.pk }}" {% if ecole == ec.pk|stringformat:"s" %}selected{% endif %}>{{ ec.nom|truncatechars:34 }}</option>{% endfor %}
+  </select></div>
+  <div class="col-6 col-lg-2"><select name="classe" class="form-select">
+    <option value="">Tous niveaux</option>
+    {% for v, l in choix_classe %}<option value="{{ v }}" {% if classe == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+  </select></div>
+  <div class="col-6 col-lg-1"><select name="serie" class="form-select">
+    <option value="">Série</option>
+    {% for v, l in choix_serie %}<option value="{{ v }}" {% if serie == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+  </select></div>
+  <div class="col-6 col-lg-1"><select name="annee" class="form-select" title="Édition">
+    {% for a in annees %}<option value="{{ a }}" {% if annee == a|stringformat:"s" %}selected{% endif %}>{{ a }}</option>{% empty %}<option value="{{ annee }}">{{ annee }}</option>{% endfor %}
+  </select></div>
+  <div class="col-lg-2 d-flex gap-2"><button class="btn btn-primary flex-grow-1"><i class="bi bi-funnel"></i> Filtrer</button>
+    {% if q or ecole or classe or serie %}<a href="{% url 'administration:eleves' %}" class="btn btn-ghost" title="Effacer"><i class="bi bi-x-lg"></i></a>{% endif %}</div>
+</form>
+
+<form method="post" action="{% url 'administration:eleves_action' %}">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <div class="table-card">
+    <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between px-3 py-2 border-bottom" style="background:#fbfcfe">
+      <span class="small text-muted"><strong data-selected-count>0</strong> sélectionné(s) sur {{ total }} candidat{{ total|pluralize }}</span>
+      <div class="d-flex gap-2">
+        <button name="action" value="valider" class="btn btn-sm btn-success" data-needs-selection disabled><i class="bi bi-check-lg"></i> Valider</button>
+        <button name="action" value="rejeter" class="btn btn-sm btn-outline-danger" data-needs-selection disabled><i class="bi bi-x-lg"></i> Rejeter</button>
+        <button name="action" value="attente" class="btn btn-sm btn-ghost" data-needs-selection disabled><i class="bi bi-arrow-counterclockwise"></i> Remettre en attente</button>
+      </div>
+    </div>
+    {% if page.object_list %}
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr>
+          <th style="width:36px"><input type="checkbox" class="form-check-input" data-check-all="ids" aria-label="Tout sélectionner"></th>
+          <th>Candidat</th><th>Lycée</th><th>Niveau</th><th>Contact</th><th>Statut</th><th></th>
+        </tr></thead>
+        <tbody>
+        {% for e in page.object_list %}
+          <tr>
+            <td><input type="checkbox" class="form-check-input" name="ids" value="{{ e.pk }}" aria-label="Sélectionner {{ e.nom_complet }}"></td>
+            <td><div class="d-flex align-items-center gap-2"><span class="avatar">{{ e.nom_complet|initiales }}</span>
+              <div><a href="{% url 'students:detail' e.pk %}" class="fw-semibold text-body">{{ e.nom|upper }} {{ e.prenom }}</a><div class="small text-muted">{{ e.code_eleve }} · {{ e.date_naissance|date:"d/m/Y" }}</div></div></div></td>
+            <td class="small"><a href="{% url 'administration:ecole_detail' e.ecole_id %}" class="text-body">{{ e.ecole.nom|truncatechars:36 }}</a><div class="text-muted">{{ e.ecole.region }}</div></td>
+            <td><span class="badge badge-soft">{{ e.classe }} {{ e.serie }}</span></td>
+            <td class="small">{{ e.telephone }}<div class="text-muted text-truncate" style="max-width:180px">{{ e.email }}</div></td>
+            <td>{% include 'administration/_statut_eleve.html' %}</td>
+            <td class="text-end text-nowrap">
+              {% if e.statut_validation != 'valide' %}<button name="action" value="valider" class="btn btn-sm btn-outline-success" title="Valider" data-only-row><i class="bi bi-check-lg"></i></button>{% endif %}
+              {% if e.statut_validation != 'rejete' %}<button name="action" value="rejeter" class="btn btn-sm btn-outline-danger" title="Rejeter" data-only-row><i class="bi bi-x-lg"></i></button>{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><i class="bi bi-people"></i><h3>Aucun candidat ne correspond</h3><p class="mb-0">Modifiez les filtres ou changez d'édition.</p></div>
+    {% endif %}
+  </div>
+</form>
+{% include 'administration/_pagination.html' %}
+{% endblock %}

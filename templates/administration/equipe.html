@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}Équipe{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Équipe d'organisation</h1>
+    <p class="lead-sm">Les membres « Organisation » gèrent tout le concours. Les « Validateurs » examinent les candidatures et consultent les statistiques. Les correcteurs se gèrent dans leur propre page.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{% url 'administration:membre_create' %}" class="btn btn-primary"><i class="bi bi-person-plus"></i> Ajouter un membre</a>
+  </div>
+</div>
+
+{% include 'administration/_secret.html' %}
+
+<div class="table-card">
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead><tr><th>Membre</th><th>Identifiant</th><th>Rôle</th><th>Dernière connexion</th><th>Compte</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for m in membres %}
+        <tr>
+          <td><div class="d-flex align-items-center gap-2"><span class="avatar">{{ m.get_full_name|default:m.username|initiales }}</span>
+            <div><div class="fw-semibold">{{ m.get_full_name|default:m.username }}{% if m == user %} <span class="small text-muted">(vous)</span>{% endif %}</div><div class="small text-muted">{{ m.email|default:"—" }}</div></div></div></td>
+          <td><span class="code">{{ m.username }}</span></td>
+          <td>{% if m.is_superuser %}<span class="badge badge-accent">Superutilisateur</span>{% endif %}
+            {% for g in m.groups.all %}{% if g.name == 'Organisation' %}<span class="badge bg-primary">Organisation</span>{% elif g.name == 'Validateur' %}<span class="badge bg-info">Validateur</span>{% endif %}{% endfor %}</td>
+          <td class="small text-muted">{{ m.last_login|date:"d/m/Y H:i"|default:"Jamais" }}</td>
+          <td>{% if m.is_active %}<span class="badge bg-success">Actif</span>{% else %}<span class="badge bg-secondary">Désactivé</span>{% endif %}</td>
+          <td class="text-end">
+            {% if m != user %}
+            <div class="dropdown">
+              <button class="btn btn-sm btn-ghost" data-bs-toggle="dropdown" aria-label="Actions"><i class="bi bi-three-dots"></i></button>
+              <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="{% url 'administration:membre_edit' m.pk %}"><i class="bi bi-pencil"></i> Modifier / changer de rôle</a></li>
+                <li><form method="post" action="{% url 'administration:membre_reset_password' m.pk %}" data-confirm="Générer un nouveau mot de passe pour {{ m.get_full_name|default:m.username }} ?">{% csrf_token %}
+                  <button class="dropdown-item"><i class="bi bi-key"></i> Nouveau mot de passe</button></form></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><form method="post" action="{% url 'administration:membre_toggle' m.pk %}" data-confirm="{% if m.is_active %}Désactiver ce compte ?{% else %}Réactiver ce compte ?{% endif %}">{% csrf_token %}
+                  {% if m.is_active %}<button class="dropdown-item text-danger"><i class="bi bi-slash-circle"></i> Désactiver le compte</button>
+                  {% else %}<button class="dropdown-item text-success"><i class="bi bi-check-circle"></i> Réactiver le compte</button>{% endif %}</form></li>
+              </ul>
+            </div>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -2,30 +2,67 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db import models
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from datetime import datetime
-from .models import Note, AssignationCorrecteur
-from students.models import Eleve
+
 from accounts.models import Correcteur
+from accounts.roles import est_correcteur, est_organisation
+from students.models import Eleve
+
+from .models import Annee, AssignationCorrecteur, Note
+
+def _annee_active():
+    """Année de l'édition active (à défaut, l'année civile en cours)."""
+    from .models import Annee
+    annee = Annee.objects.filter(active=True).first()
+    return annee.annee if annee else datetime.now().year
+
 
 @login_required
 def grading_dashboard(request):
-    """Dashboard des notes - uniquement les élèves assignés"""
-    try:
-        correcteur = request.user.correcteur
+    """Tableau de bord de correction.
 
-        # Récupérer seulement les notes des élèves assignés à ce correcteur
-        notes = Note.objects.filter(correcteur=correcteur).select_related('eleve')
+    - Correcteur : ses copies assignées (anonymes) et son avancement.
+    - Administration : vue d'ensemble de toutes les notes de l'édition.
+    """
+    annee = _annee_active()
+    correcteur = getattr(request.user, 'correcteur', None)
 
-    except Correcteur.DoesNotExist:
+    if correcteur is None and not est_organisation(request.user):
         messages.error(request, "Vous n'êtes pas un correcteur.")
         return redirect('dashboard:home')
 
-    context = {
-        'notes': notes,
-        'total_notes': notes.count(),
-    }
-    return render(request, 'grading/dashboard.html', context)
+    if correcteur is not None:
+        assignations = (AssignationCorrecteur.objects
+                        .filter(correcteur=correcteur, annee=annee)
+                        .select_related('eleve')
+                        .order_by('eleve__classe', 'eleve__code_eleve'))
+        notes = {n.eleve_id: n for n in Note.objects.filter(correcteur=correcteur, annee=annee)}
+        copies = [(a.eleve, notes.get(a.eleve_id)) for a in assignations]
+        total = len(copies)
+        corrigees = sum(1 for _, n in copies if n)
+        moyenne = Note.objects.filter(correcteur=correcteur, annee=annee).aggregate(m=models.Avg('note'))['m']
+        return render(request, 'grading/dashboard.html', {
+            'mode': 'correcteur', 'annee': annee, 'copies': copies,
+            'total': total, 'corrigees': corrigees, 'restantes': total - corrigees,
+            'progression': round(100 * corrigees / total) if total else 0, 'moyenne': moyenne,
+        })
+
+    classe = request.GET.get('classe', '')
+    notes = Note.objects.filter(annee=annee).select_related('eleve', 'eleve__ecole', 'correcteur')
+    if classe in ('Première', 'Terminale'):
+        notes = notes.filter(classe=classe)
+    notes = notes.order_by('classe', 'rang_niveau', '-note')
+    stats = Note.objects.filter(annee=annee).aggregate(
+        m=models.Avg('note'), mx=models.Max('note'), mn=models.Min('note'), n=models.Count('id'))
+    nb_valides = Eleve.objects.filter(annee_participation=annee, statut_validation='valide').count()
+    return render(request, 'grading/dashboard.html', {
+        'mode': 'admin', 'annee': annee, 'notes': notes, 'classe': classe, 'stats': stats,
+        'nb_valides': nb_valides,
+        'progression': round(100 * stats['n'] / nb_valides) if nb_valides else 0,
+    })
+
 
 @login_required
 def add_note(request):
@@ -48,54 +85,48 @@ def add_note(request):
             if not AssignationCorrecteur.objects.filter(
                 correcteur=correcteur,
                 eleve=eleve,
-                annee=datetime.now().year
+                annee=_annee_active()
             ).exists():
                 messages.error(request, "❌ Cet élève ne vous est pas assigné.")
                 return redirect("grading:add_note")
 
-            # Vérifier que l'élève n'est pas rejeté
-            if eleve.statut_validation and 'rejet' in eleve.statut_validation.lower():
-                messages.error(request, "❌ Impossible d'attribuer une note à un élève rejeté.")
+            # Seules les candidatures validées sont corrigées
+            if eleve.statut_validation != 'valide':
+                messages.error(request, "Seules les copies des candidatures validées peuvent être notées.")
                 return redirect("grading:add_note")
 
-            # Vérifier s'il existe déjà une note pour cette année
-            if Note.objects.filter(eleve=eleve, annee=eleve.annee_participation).exists():
-                messages.error(
-                    request,
-                    f"❌ {eleve.nom_complet} a déjà une note pour l'année {eleve.annee_participation}. "
-                    "Utilisez la fonction 'Modifier' si nécessaire."
-                )
+            # Une seule note par copie et par édition
+            if Note.objects.filter(eleve=eleve, annee=eleve.annee_participation_id).exists():
+                messages.error(request, f"La copie {eleve.code_eleve} a déjà une note. "
+                                        "Utilisez « Modifier » si nécessaire.")
                 return redirect("grading:add_note")
 
-            # Créer la note
-            Note.objects.create(
-                eleve=eleve,
-                note=note_value,
-                commentaire=commentaire,
-                annee=eleve.annee_participation,
-                correcteur=correcteur,
-                classe=eleve.classe
-            )
+            note = Note(eleve=eleve, note=note_value, commentaire=commentaire, correcteur=correcteur)
+            note.full_clean(exclude=['classe', 'annee'])
+            note.save()
+            Note.calculer_rang(note.classe, note.annee_id)
 
-            messages.success(request, f"✅ Note enregistrée pour {eleve.nom_complet} !")
-            return redirect("grading:add_note")
+            # Message anonyme : le correcteur ne connaît que le code de la copie
+            messages.success(request, f"Note enregistrée pour la copie {eleve.code_eleve}.")
+            return redirect("grading:dashboard")
 
-        except Eleve.DoesNotExist:
-            messages.error(request, "❌ Élève non trouvé.")
+        except (Eleve.DoesNotExist, ValueError):
+            messages.error(request, "Copie introuvable.")
+        except ValidationError as e:
+            messages.error(request, " ".join(e.message_dict.get('note', e.messages)))
         except IntegrityError:
-            messages.error(request, "⚠️ Erreur de base de données.")
+            messages.error(request, "Cette copie a déjà une note.")
 
         return redirect("grading:add_note")
 
     # GET - Afficher seulement les élèves assignés
     eleves_assignes = Eleve.objects.filter(
         assignations__correcteur=correcteur,
-        assignations__annee=datetime.now().year
-    ).exclude(
-        statut_validation__icontains='rejet'
+        assignations__annee=_annee_active(),
+        statut_validation='valide',
     ).exclude(
         id__in=Note.objects.values_list('eleve_id', flat=True)
-    ).distinct()
+    ).distinct().order_by('classe', 'code_eleve')
 
     return render(request, "grading/add_note.html", {"eleves": eleves_assignes})
 
@@ -108,34 +139,36 @@ def edit_note(request, pk):
         correcteur = request.user.correcteur
 
         # Vérifier que la note appartient au correcteur ou que c'est un admin
-        if note.correcteur != correcteur and not request.user.is_staff:
+        if note.correcteur != correcteur and not est_organisation(request.user):
             messages.error(request, 'Vous ne pouvez modifier que vos propres notes.')
             return redirect('grading:dashboard')
 
         # Vérifier que l'élève est toujours assigné au correcteur (pour les non-admins)
-        if not request.user.is_staff:
+        if not est_organisation(request.user):
             if not AssignationCorrecteur.objects.filter(
                 correcteur=correcteur,
                 eleve=note.eleve,
-                annee=datetime.now().year
+                annee=_annee_active()
             ).exists():
                 messages.error(request, "Cet élève ne vous est plus assigné.")
                 return redirect('grading:dashboard')
 
     except Correcteur.DoesNotExist:
-        if not request.user.is_staff:
+        if not est_organisation(request.user):
             messages.error(request, 'Permission refusée.')
             return redirect('dashboard:home')
 
     if request.method == 'POST':
         note.note = request.POST.get('note')
         note.commentaire = request.POST.get('commentaire', '')
+        try:
+            note.full_clean(exclude=['classe', 'annee'])
+        except ValidationError as e:
+            messages.error(request, " ".join(e.message_dict.get('note', e.messages)))
+            return render(request, 'grading/edit_note.html', {'note': note})
         note.save()
-
-        # Recalculer les rangs
-        Note.calculer_rang(note.classe, note.annee)
-
-        messages.success(request, 'Note modifiée avec succès.')
+        Note.calculer_rang(note.classe, note.annee_id)
+        messages.success(request, f'Note de la copie {note.eleve.code_eleve} modifiée.')
         return redirect('grading:dashboard')
 
     return render(request, 'grading/edit_note.html', {'note': note})
@@ -149,28 +182,28 @@ def delete_note(request, pk):
         correcteur = request.user.correcteur
 
         # Vérifier que la note appartient au correcteur ou que c'est un admin
-        if note.correcteur != correcteur and not request.user.is_staff:
+        if note.correcteur != correcteur and not est_organisation(request.user):
             messages.error(request, 'Vous ne pouvez supprimer que vos propres notes.')
             return redirect('grading:dashboard')
 
         # Vérifier que l'élève est toujours assigné au correcteur (pour les non-admins)
-        if not request.user.is_staff:
+        if not est_organisation(request.user):
             if not AssignationCorrecteur.objects.filter(
                 correcteur=correcteur,
                 eleve=note.eleve,
-                annee=datetime.now().year
+                annee=_annee_active()
             ).exists():
                 messages.error(request, "Cet élève ne vous est plus assigné.")
                 return redirect('grading:dashboard')
 
     except Correcteur.DoesNotExist:
-        if not request.user.is_staff:
+        if not est_organisation(request.user):
             messages.error(request, 'Permission refusée.')
             return redirect('dashboard:home')
 
     if request.method == 'POST':
         classe = note.classe
-        annee = note.annee
+        annee = note.annee_id
         note.delete()
 
         # Recalculer les rangs
@@ -188,7 +221,7 @@ def my_notes(request):
         correcteur = request.user.correcteur
 
         # Récupérer seulement les notes des élèves assignés
-        notes = Note.objects.filter(correcteur=correcteur).select_related('eleve')
+        notes = Note.objects.filter(correcteur=correcteur).select_related('eleve').order_by('-annee_id', 'classe', '-note')
 
         context = {
             'notes': notes,
@@ -210,7 +243,7 @@ def mes_eleves_assignes(request):
         messages.error(request, "❌ Vous n'êtes pas un correcteur.")
         return redirect('dashboard:home')
 
-    year = int(request.GET.get('year', datetime.now().year))
+    year = int(request.GET.get('year', _annee_active()))
 
     # Récupérer les assignations
     assignations = AssignationCorrecteur.objects.filter(
@@ -239,7 +272,7 @@ def mes_eleves_assignes(request):
         'corriges': corriges,
         'en_attente': en_attente,
         'progression': progression,
-        'years': range(datetime.now().year - 2, datetime.now().year + 2),
+        'years': Annee.objects.order_by('-annee').values_list('annee', flat=True),
     }
 
     return render(request, 'grading/mes_eleves.html', context)
@@ -250,12 +283,12 @@ def mes_eleves_assignes(request):
 def assignations_dashboard(request):
     """Dashboard de gestion des assignations (admin et correcteurs)"""
 
-    is_correcteur = hasattr(request.user, 'correcteur')
-    if not request.user.is_staff and not is_correcteur:
+    is_correcteur = est_correcteur(request.user)
+    if not est_organisation(request.user) and not is_correcteur:
         messages.error(request, '❌ Accès non autorisé.')
         return redirect('dashboard:home')
 
-    year = int(request.GET.get('year', datetime.now().year))
+    year = int(request.GET.get('year', _annee_active()))
     classe_filter = request.GET.get('classe', '')
     correcteur_filter = request.GET.get('correcteur', '')
 
@@ -274,7 +307,7 @@ def assignations_dashboard(request):
         assignations = assignations.filter(correcteur_id=correcteur_filter)
 
     # Si correcteur non-admin, ne montrer que ses assignations
-    if is_correcteur and not request.user.is_staff:
+    if is_correcteur and not est_organisation(request.user):
         assignations = assignations.filter(correcteur=request.user.correcteur)
 
     # Élèves avec notes cette année
@@ -299,8 +332,8 @@ def assignations_dashboard(request):
         'year': year,
         'classe_filter': classe_filter,
         'correcteur_filter': correcteur_filter,
-        'is_admin': request.user.is_staff,
-        'years': range(datetime.now().year - 2, datetime.now().year + 2),
+        'is_admin': est_organisation(request.user),
+        'years': Annee.objects.order_by('-annee').values_list('annee', flat=True),
     }
 
     return render(request, 'grading/assignations_dashboard.html', context)
@@ -309,12 +342,12 @@ def assignations_dashboard(request):
 @login_required
 def distribuer_eleves(request):
     """Distribuer les élèves aux correcteurs (admin uniquement)"""
-    if not request.user.is_staff:
+    if not est_organisation(request.user):
         messages.error(request, '❌ Seuls les administrateurs peuvent distribuer les élèves.')
         return redirect('grading:assignations_dashboard')
 
     if request.method == 'POST':
-        year = int(request.POST.get('year', datetime.now().year))
+        year = int(request.POST.get('year', _annee_active()))
         classe = request.POST.get('classe', None)
 
         if classe == '':
@@ -335,12 +368,12 @@ def distribuer_eleves(request):
 @login_required
 def redistribuer_eleves(request):
     """Redistribuer tous les élèves (admin uniquement)"""
-    if not request.user.is_staff:
+    if not est_organisation(request.user):
         messages.error(request, '❌ Seuls les administrateurs peuvent redistribuer les élèves.')
         return redirect('grading:assignations_dashboard')
 
     if request.method == 'POST':
-        year = int(request.POST.get('year', datetime.now().year))
+        year = int(request.POST.get('year', _annee_active()))
 
         result = AssignationCorrecteur.redistribuer_tous(year)
 
@@ -355,7 +388,7 @@ def redistribuer_eleves(request):
 @login_required
 def changer_correcteur(request, pk):
     """Changer le correcteur d'une assignation (admin uniquement)"""
-    if not request.user.is_staff:
+    if not est_organisation(request.user):
         messages.error(request, '❌ Seuls les administrateurs peuvent changer les assignations.')
         return redirect('grading:assignations_dashboard')
 
@@ -365,6 +398,9 @@ def changer_correcteur(request, pk):
         nouveau_correcteur_id = request.POST.get('correcteur_id')
         nouveau_correcteur = get_object_or_404(Correcteur, pk=nouveau_correcteur_id)
 
+        if not nouveau_correcteur.user.is_active:
+            messages.error(request, "Ce correcteur est désactivé.")
+            return redirect('grading:assignations_dashboard')
         ancien = f"{assignation.correcteur.prenom} {assignation.correcteur.nom}"
         nouveau = f"{nouveau_correcteur.prenom} {nouveau_correcteur.nom}"
         eleve_nom = f"{assignation.eleve.prenom} {assignation.eleve.nom}"
@@ -380,7 +416,7 @@ def changer_correcteur(request, pk):
 @login_required
 def supprimer_assignation(request, pk):
     """Supprimer une assignation (admin uniquement)"""
-    if not request.user.is_staff:
+    if not est_organisation(request.user):
         messages.error(request, '❌ Seuls les administrateurs peuvent supprimer les assignations.')
         return redirect('grading:assignations_dashboard')
 
@@ -396,12 +432,12 @@ def supprimer_assignation(request, pk):
 @login_required
 def supprimer_toutes_assignations(request):
     """Supprimer toutes les assignations pour une année donnée"""
-    if not request.user.is_staff:
+    if not est_organisation(request.user):
         messages.error(request, 'Vous n\'avez pas la permission d\'effectuer cette action.')
         return redirect('grading:assignations_dashboard')
 
     if request.method == 'POST':
-        year = request.POST.get('year', datetime.now().year)
+        year = request.POST.get('year', _annee_active())
 
         try:
             year = int(year)

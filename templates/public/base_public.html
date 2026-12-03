@@ -1,0 +1,81 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  {% include 'partials/head.html' %}
+  <title>{% block title %}Olympiades de Mathématiques{% endblock %} · ENSAE</title>
+  <meta name="description" content="{% block meta_description %}Olympiades nationales de mathématiques organisées par l'ENSAE : avis de concours, calendrier, résultats et espace lycées.{% endblock %}">
+</head>
+<body>
+<header class="pub-header">
+  <div class="container">
+    <nav class="navbar navbar-expand-lg p-0 py-2">
+      <a href="{% url 'publications:home' %}" class="sidebar-brand p-0 me-4">
+        <span class="brand-mark">Σ</span>
+        <span class="brand-text"><strong>Olympiades de Mathématiques</strong><span>ENSAE</span></span>
+      </a>
+      <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#pubnav" aria-label="Menu"><i class="bi bi-list fs-3"></i></button>
+      <div class="collapse navbar-collapse" id="pubnav">
+        {% with vn=request.resolver_match.view_name %}
+        <ul class="navbar-nav me-auto gap-1">
+          <li class="nav-item"><a class="nav-link {% if vn == 'publications:home' %}active{% endif %}" href="{% url 'publications:home' %}">Accueil</a></li>
+          <li class="nav-item"><a class="nav-link {% if vn == 'publications:liste' or vn == 'publications:detail' %}active{% endif %}" href="{% url 'publications:liste' %}">Actualités</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'publications:home' %}#participer">Participer</a></li>
+        </ul>
+        {% endwith %}
+        <div class="d-flex gap-2 py-2 py-lg-0">
+          {% if nav_role == 'admin' %}
+            <a href="{% url 'administration:dashboard' %}" class="btn btn-primary btn-sm"><i class="bi bi-grid-1x2"></i> Mon espace</a>
+          {% elif nav_role == 'validateur' %}
+            <a href="{% url 'administration:eleves' %}" class="btn btn-primary btn-sm"><i class="bi bi-grid-1x2"></i> Mon espace</a>
+          {% elif nav_role == 'correcteur' %}
+            <a href="{% url 'grading:dashboard' %}" class="btn btn-primary btn-sm"><i class="bi bi-grid-1x2"></i> Mon espace</a>
+          {% elif nav_role == 'ecole' %}
+            <a href="{% url 'schools:dashboard' %}" class="btn btn-primary btn-sm"><i class="bi bi-grid-1x2"></i> Espace lycée</a>
+          {% else %}
+            <a href="{% url 'accounts:school_login' %}" class="btn btn-ghost btn-sm"><i class="bi bi-building"></i> Espace lycée</a>
+            <a href="{% url 'accounts:login' %}" class="btn btn-primary btn-sm"><i class="bi bi-box-arrow-in-right"></i> Connexion</a>
+          {% endif %}
+        </div>
+      </div>
+    </nav>
+  </div>
+</header>
+
+{% if messages %}<div class="container pt-4">{% include 'partials/messages.html' %}</div>{% endif %}
+
+{% block content %}{% endblock %}
+
+<footer class="pub-footer">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <div class="sidebar-brand p-0 mb-3"><span class="brand-mark">Σ</span><span class="brand-text"><strong>Olympiades de Mathématiques</strong><span>ENSAE</span></span></div>
+        <p class="mb-0" style="max-width:42ch">Un concours national pour révéler et récompenser les talents en mathématiques des élèves de Première et de Terminale.</p>
+      </div>
+      <div class="col-6 col-lg-3 offset-lg-1">
+        <h4 class="mb-3">Le concours</h4>
+        <ul class="list-clean d-grid gap-2">
+          <li><a href="{% url 'publications:liste' %}?categorie=avis_concours">Avis de concours</a></li>
+          <li><a href="{% url 'publications:liste' %}?categorie=resultats">Résultats</a></li>
+          <li><a href="{% url 'publications:liste' %}">Toutes les actualités</a></li>
+        </ul>
+      </div>
+      <div class="col-6 col-lg-3">
+        <h4 class="mb-3">Accès</h4>
+        <ul class="list-clean d-grid gap-2">
+          <li><a href="{% url 'accounts:school_login' %}">Espace lycée</a></li>
+          <li><a href="{% url 'accounts:login' %}">Correcteurs &amp; administration</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="bottom d-flex justify-content-between flex-wrap gap-2">
+      <span>© {% now "Y" %} Olympiades de Mathématiques — ENSAE</span>
+      <span><a href="{% url 'publications:confidentialite' %}">Données personnelles</a> · Plateforme officielle de gestion du concours</span>
+    </div>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

@@ -17,7 +17,6 @@ db.sqlite3
 db.sqlite3-journal
 /media/
 /staticfiles/
-/static/
 
 # Fichiers de configuration locale
 .env
@@ -70,3 +69,6 @@ coverage.xml
 *.cover
 .hypothesis/
 .pytest_cache/
+
+# Sauvegardes de la base
+/backups/
