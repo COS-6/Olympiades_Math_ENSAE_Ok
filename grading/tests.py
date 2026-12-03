@@ -108,3 +108,29 @@ class MigrationDonneesTests(TransactionTestCase):
         self.assertTrue(Annee.objects.filter(annee=2024, active=False).exists())
         self.assertEqual(Eleve.objects.get(code_eleve='OLYM-0007').annee_participation_id, 2024)
         self.assertTrue(User.objects.get(username='chef').groups.filter(name='Organisation').exists())
+
+    def test_annee_aberrante_puis_reprise(self):
+        """Scénario de la production : arrêt sur une année invalide, correction, reprise."""
+        executor = MigrationExecutor(connection)
+        executor.migrate(self.avant)
+        anciens = executor.loader.project_state(self.avant).apps
+        AncienneEcole = anciens.get_model('schools', 'Ecole')
+        ecole = AncienneEcole.objects.create(
+            nom='L', region='r', departement='d', commune='c', email='l@x.sn', telephone='1',
+            code_unique='ABERRANT01', mot_de_passe=make_password('m'), annee_participation=775164076)
+
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        with self.assertRaisesMessage(RuntimeError, 'schools_ecole id=%d' % ecole.pk):
+            executor.migrate([('grading', '0004_editions')])
+
+        AncienneEcole.objects.filter(pk=ecole.pk).update(annee_participation=2025)
+        # MySQL ne sait pas annuler un ajout de colonne : on reproduit cet état.
+        with connection.cursor() as cursor:
+            colonnes = [c.name for c in connection.introspection.get_table_description(cursor, 'gestion_annee')]
+            if 'quota_par_niveau' not in colonnes:
+                cursor.execute("ALTER TABLE gestion_annee ADD COLUMN quota_par_niveau smallint NOT NULL DEFAULT 5")
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate(self.apres)          # la colonne quota existe déjà : pas d'erreur
+        self.assertTrue(Ecole.objects.get(code_unique='ABERRANT01').participe_a(2025))
