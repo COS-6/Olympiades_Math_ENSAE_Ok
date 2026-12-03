@@ -129,10 +129,9 @@ DATABASES = {
 }
 if 'mysql' in DATABASES['default']['ENGINE']:
     # Mode strict : MySQL refuse les valeurs invalides ou trop longues au lieu
-    # de les tronquer en silence. utf8mb4 : accents et emojis complets.
+    # de les tronquer en silence.
     DATABASES['default'].setdefault('OPTIONS', {}).update({
         'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
-        'charset': 'utf8mb4',
     })
 
 
