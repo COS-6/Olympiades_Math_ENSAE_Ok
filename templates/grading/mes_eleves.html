@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+
+{% block title %}Mes Élèves - Olympiades ENSAE{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="bi bi-person-lines-fill"></i> Mes Élèves Assignés</h1>
+    <div>
+        <a href="{% url 'grading:assignations_dashboard' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Retour
+        </a>
+        <a href="{% url 'grading:add_note' %}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Ajouter une note
+        </a>
+    </div>
+</div>
+
+<!-- Statistiques -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <h6><i class="bi bi-people"></i> Total</h6>
+                <h2>{{ total }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h6><i class="bi bi-check-circle"></i> Notés</h6>
+                <h2>{{ corriges }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body text-center">
+                <h6><i class="bi bi-hourglass-split"></i> En attente</h6>
+                <h2>{{ en_attente }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <h6><i class="bi bi-graph-up"></i> Progression</h6>
+                <h2>{{ progression|floatformat:0 }}%</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Barre de progression -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="progress" style="height: 30px;">
+            <div class="progress-bar bg-success" style="width: {{ progression }}%;">
+                {{ corriges }}/{{ total }} notés
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filtre année -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Année</label>
+                <select name="year" class="form-select">
+                    {% for y in years %}
+                    <option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary">Filtrer</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Liste -->
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Mes élèves ({{ assignations|length }})</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-striped table-hover mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Code Élève</th>
+                        <th>Classe</th>
+                        <th>Série</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for assignation in assignations %}
+                    <tr class="{% if assignation.eleve_id in eleves_avec_notes %}table-success{% endif %}">
+                        <td><code>{{ assignation.eleve.code_eleve }}</code></td>
+                        <td>{{ assignation.eleve.classe }}</td>
+                        <td>{{ assignation.eleve.serie }}</td>
+                        <td>
+                            {% if assignation.eleve_id in eleves_avec_notes %}
+                                <span class="badge bg-success"><i class="bi bi-check-circle"></i> Noté</span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split"></i> En attente</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if assignation.eleve_id not in eleves_avec_notes %}
+                            <a href="{% url 'grading:add_note' %}" class="btn btn-sm btn-outline-primary" title="Noter">
+                                <i class="bi bi-pencil"></i> Noter
+                            </a>
+                            {% else %}
+                            <span class="text-muted small">Déjà noté</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center py-5">
+                            <i class="bi bi-inbox text-muted" style="font-size: 3rem;"></i>
+                            <p class="text-muted mt-2">Aucun élève assigné pour {{ year }}.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

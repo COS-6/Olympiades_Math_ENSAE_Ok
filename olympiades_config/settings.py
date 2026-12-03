@@ -116,11 +116,13 @@ WSGI_APPLICATION = 'olympiades_config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
 
+# Base de données : URL dans DATABASE_URL (fichier .env), par ex. en production
+#   DATABASE_URL=mysql://utilisateur:motdepasse@hote:3306/nom_base
+# Sans DATABASE_URL, on utilise la base SQLite locale.
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
+    'default': environ.Env().db_url(
+        'DATABASE_URL', default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}"
+    )
 }
 
 

@@ -12,22 +12,30 @@ def login_view(request):
         username = request.POST.get('username')
         password = request.POST.get('password')
         user = authenticate(request, username=username, password=password)
-        
+
         if user is not None:
             login(request, user)
             messages.success(request, f'Bienvenue {user.get_full_name() or user.username} !')
-            return redirect('dashboard:home')
+
+            # 🔽 Redirection selon le type d'utilisateur
+            if hasattr(user, 'correcteur'):
+                return redirect('grading:dashboard')  # tableau de bord des correcteurs
+            elif user.is_superuser or user.is_staff:
+                return redirect('dashboard:home')  # tableau de bord admin
+            else:
+                return redirect('dashboard:home')  # fallback par défaut
         else:
             messages.error(request, 'Identifiants invalides.')
-    
+
     return render(request, 'accounts/login.html')
+
 
 def school_login_view(request):
     """Vue de connexion pour les lycées"""
     if request.method == 'POST':
         code_unique = request.POST.get('code_unique')
         mot_de_passe = request.POST.get('mot_de_passe')
-        
+
         try:
             ecole = Ecole.objects.get(code_unique=code_unique)
             if ecole.verifier_mot_de_passe(mot_de_passe):
@@ -41,7 +49,7 @@ def school_login_view(request):
                 messages.error(request, 'Code unique ou mot de passe incorrect.')
         except Ecole.DoesNotExist:
             messages.error(request, 'Code unique ou mot de passe incorrect.')
-    
+
     return render(request, 'accounts/school_login.html')
 
 def logout_view(request):
@@ -66,5 +74,5 @@ def change_password(request):
             messages.error(request, 'Veuillez corriger les erreurs.')
     else:
         form = PasswordChangeForm(request.user)
-    
+
     return render(request, 'accounts/change_password.html', {'form': form})
